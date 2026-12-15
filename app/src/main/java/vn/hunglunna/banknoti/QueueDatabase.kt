@@ -37,6 +37,9 @@ interface QueueDao {
     @Query("UPDATE queued_transactions SET status = 'FAILED', lastError = :error WHERE transactionId = :id")
     suspend fun markFailed(id: String, error: String)
 
+    @Query("UPDATE queued_transactions SET lastError = :reason WHERE transactionId = :id AND status = 'PENDING'")
+    suspend fun notePending(id:String,reason:String)
+
     @Query("UPDATE queued_transactions SET status = 'PENDING', lastError = NULL WHERE transactionId = :id")
     suspend fun markPending(id: String)
 

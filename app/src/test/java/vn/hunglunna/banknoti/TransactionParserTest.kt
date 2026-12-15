@@ -8,4 +8,8 @@ class TransactionParserTest {
  @Test fun contentNoAccents(){assertEquals("Thanh toan DH002",MemoPolicy.extract("ND: Thanh toan DH002; So du: 200000"))}
  @Test fun unsafeMemo(){assertNull(MemoPolicy.extract("ND: so tai khoan 123456789"));assertNull(MemoPolicy.extract("ND: a@example.test"));assertNull(MemoPolicy.extract("ND: OTP 123456"));assertNull(MemoPolicy.extract("ND: A\nND: B"))}
  @Test fun accentFold(){assertEquals("thanh toan don hang",MemoPolicy.fold("Thanh toán ĐƠN HÀNG"))}
+ @Test fun signedTpbankSynthetic(){val tx=TransactionParser.parse(NotificationEnvelope("test.synthetic","TPBank Mobile","Biến động số dư","PS: +50.000 VND; ND: TEST DH001; SD khả dụng: 300.000 VND",1700000000000));assertEquals(50000L,tx?.amount);assertEquals("TEST DH001",tx?.description)}
+ @Test fun referenceIsNotMemo(){assertNull(MemoPolicy.extract("Ref: DEMO"))}
+ @Test fun walletMemo(){assertEquals("TEST Order",MemoPolicy.extract("Lời nhắn: TEST Order"))}
+ @Test fun providerCatalogue(){assertEquals("tpbank_mobile",FinanceAppCatalog.providerId("TPBank Mobile"));assertNull(FinanceAppCatalog.providerId("Unknown personal name"))}
 }

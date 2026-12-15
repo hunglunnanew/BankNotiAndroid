@@ -14,7 +14,17 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
-## Nâng cấp V2.3 – Transaction Content
+## V2.4 — Universal Parser & Smart Sync
+
+Bản cập nhật mã nguồn V2.4.0 (versionCode 24). Xem [hướng dẫn V2.4](V2.4-UPDATE.md) và [API V2.4](docs/API.md) trước khi dùng các mục V2.3 lịch sử bên dưới. V2.4 thêm adapter theo nhóm nguồn, Parser Test Lab cục bộ, health check không ghi, provider tùy chọn và trạng thái đồng bộ có lý do. Chỉ gửi nội dung / nguồn khi người dùng duyệt từng bản ghi; giữ nút kiểm soát trong Cài đặt quyền riêng tư. Thiết lập URL và khóa một lần, xác nhận đồng bộ rõ ràng. Không bảo đảm đọc mọi định dạng thông báo. V2.4 chưa build APK hoặc deploy thực tế.
+
+- URL gốc của chủ dự án: `https://banknoti-lunna.testhungw.workers.dev`.
+- API giao dịch: `https://banknoti-lunna.testhungw.workers.dev/api/transactions`.
+- Kiểm tra API V2.4 không ghi: `GET /api/health`, dùng khóa ghi.
+- Migration mới: `0003_provider.sql`. Dùng `npm.cmd run deploy` trên PowerShell Windows sau khi kiểm tra đúng Worker và D1. Không tạo lại database.
+- Kiểm thử backend: `npm.cmd test`. Chỉ thử dữ liệu giả lập. Các phiên bản cũ được giữ lại làm tài liệu tham khảo, không phải hướng dẫn thay thế V2.4.
+
+## Lịch sử nâng cấp V2.3 – Transaction Content
 
 **Bản mã nguồn V2.3.0 (versionCode 23)**. Chưa build APK V2.3 trên GitHub hoặc triển khai Worker V2.3 thực tế. [Build APK V2.2 trước đó](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công. Worker V2.2 đã được chủ dự án kiểm tra GET/POST thành công; trước khi nâng cấp, POST có description trả 422.
 

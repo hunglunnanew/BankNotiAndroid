@@ -8,6 +8,8 @@ db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0001_init.sql',imp
 db.prepare("INSERT INTO transactions(id,amount,direction,observed_at) VALUES(?,?,?,?)").run('b'.repeat(64),123,'OUT','2026-12-15T00:00:00Z');
 db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0002_description.sql',import.meta.url),'utf8'));
 assert.equal(db.prepare("SELECT description FROM transactions WHERE id=?").get('b'.repeat(64)).description,null);
+db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0003_provider.sql',import.meta.url),'utf8'));
+assert.equal(db.prepare("SELECT provider FROM transactions WHERE id=?").get('b'.repeat(64)).provider,null);
 const env={BANK_API_KEY:'test-write-key-not-a-real-secret',BANK_READ_KEY:'test-read-key-not-a-real-secret',DB:{prepare(sql){let args=[];return {bind(...a){args=a;return this},async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}},async all(){return {results:db.prepare(sql).all(...args)}}}}}};
 const valid={transactionNumber:'a'.repeat(64),amount:20000,type:'IN',currency:'VND',transactionDate:'2026-12-15T12:00:00Z'};
 const req=(method,body,key=env.BANK_API_KEY,suffix='')=>worker.fetch(new Request('https://example.test/api/transactions'+suffix,{method,headers:{'X-API-Key':key,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
@@ -28,4 +30,20 @@ test('optional memo, migration preserves older rows and rejects sensitive conten
  assert.equal((await req('POST',{...sample,description:'so tai khoan 123456789'})).status,422);
  assert.equal((await req('POST',{...sample,description:'a'.repeat(121)})).status,422);
  assert.equal((await req('POST',{...sample,sourceLabel:'bank'})).status,422);
+});
+
+test('health checks write key and schema, no records written',async()=>{
+ const check=(key)=>worker.fetch(new Request('https://example.test/api/health',{headers:{'X-API-Key':key}}),env);
+ const before=db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n;
+ assert.equal((await check(env.BANK_READ_KEY)).status,401);
+ assert.deepEqual(await (await check(env.BANK_API_KEY)).json(),{status:'ok',schema:24});
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n,before);
+});
+test('catalogue provider only, old payload and memo remain compatible',async()=>{
+ const sample={...valid,transactionNumber:'d'.repeat(64),provider:'tpbank_mobile',description:'TEST Don hang'};
+ assert.equal((await req('POST',sample)).status,201);
+ assert.equal((await req('POST',{...sample,provider:'arbitrary person'})).status,422);
+ const data=(await (await req('GET',undefined,env.BANK_READ_KEY)).json()).data;
+ const row=data.find(x=>x.transactionNumber===sample.transactionNumber);
+ assert.equal(row.provider,'tpbank_mobile');assert.equal(row.currency,'VND');assert.equal(row.description,'TEST Don hang');
 });

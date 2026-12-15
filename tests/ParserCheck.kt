@@ -40,6 +40,21 @@ fun main(){
   "Giao dịch +50.000 VND. Nội dung: OTP 123456" to null)
  for((body,expected) in memoCases) { val result=TransactionParser.parse(e.copy(body=body));check(result?.description==expected){"memo case: $body -> $result"};if(!body.contains("OTP")) check(result!=null) }
  check(MemoPolicy.fold("Thanh toán ĐƠN HÀNG")=="thanh toan don hang")
+
+ val adapterCases=listOf(
+  Triple("TPBank Mobile","PS: +50.000 VND\nND: TEST Thanh toán DH001\nSD khả dụng: 300.000 VND","TEST Thanh toán DH001"),
+  Triple("VCB Digibank","Số dư TK +60.000 VND; Ref: DEMO; Nội dung: TEST Hoàn tiền","TEST Hoàn tiền"),
+  Triple("MoMo","Bạn đã nhận được 70.000 VND; Lời nhắn: TEST Đơn hàng","TEST Đơn hàng"),
+  Triple("Ví giả lập","Giao dịch +80.000 VND; Payment note: TEST Order","TEST Order"),
+  Triple("VCB Digibank","Giao dịch +90.000 VND; Ref: DEMO",null),
+  Triple("TPBank Mobile","PS: +50.000 VND; ND: so tai khoan 123456789",null),
+  Triple("TPBank Mobile","PS: +50.000 VND; ND: TEST A; ND: TEST B",null)
+ )
+ for((source,body,memo) in adapterCases){val tx=TransactionParser.parse(e.copy(appLabel=source,body=body));check(tx!=null && tx.description==memo){"adapter test failed: $source"}}
+ check(TransactionParser.parse(e.copy(appLabel="TPBank Mobile",body="PS: 50.000 VND; ND: TEST"))==null)
+ check(FinanceAppCatalog.providerId("TPBank Mobile")=="tpbank_mobile")
+ check(FinanceAppCatalog.providerId("Unknown personal name")==null)
+ println("PASS: 7 adapter cases + 3 ambiguity/catalogue checks")
  println("PASS: ${memoCases.size} memo cases + accent normalization")
  println("PASS: ${cases.size} parser cases + 2 identity checks")
 }

@@ -10,7 +10,7 @@ object TransactionParser {
     private val sensitive=Regex("\\b(otp|pin|cvv|cvc|password|passcode|verification|authentication|security code|login|sign in|token)\\b|ma (xac thuc|dang nhap|bao mat|otp|pin|x[iac]+ nhan)|mat khau|xac minh|dang nhap|khong chia se|khong cung cap|do not share|verify|smart otp|soft otp")
     private val negative=Regex("that bai|khong thanh cong|chua thanh cong|dang xu ly|cho xu ly|cho xac nhan|yeu cau|du kien|uu dai|khuyen mai|han muc|nhac no|hoan tien du kien|failed|pending|declined|request|scheduled|unsuccessful|promotion|offer|cancelled|canceled")
     private val money="(?:[0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)"
-    private val currency="(?:vnd|d)(?![a-z0-9])"
+    private val currency="(?:vnd|d|₫)(?![a-z0-9])"
     private val signed=Regex("\\(vnd\\)\\s*([+-])\\s*($money)(?![0-9.,])|([+-])\\s*($money)\\s*$currency")
     private val inWords="(?:nhan duoc|nhan tien|tien vao|ghi co|credited|received|nap tien thanh cong|chuyen khoan den)"
     private val outWords="(?:thanh toan thanh cong|da thanh toan|da chuyen tien|chuyen tien thanh cong|tien ra|ghi no|debited|paid|rut tien thanh cong|chuyen khoan di)"
@@ -23,7 +23,17 @@ object TransactionParser {
         if (s.contains('.') && s.contains(',')) return null
         return s.filter(Char::isDigit).toLongOrNull()?.takeIf { it in 1..1_000_000_000_000L }
     }
+    /** Safe diagnostic code only. No original text, identifiers or credentials in diagnostics. */
+    fun diagnose(e:NotificationEnvelope):String {
+        val text=fold(listOf(e.title,e.body).distinct().joinToString(" "))
+        if(text.isBlank())return "EMPTY"
+        if(sensitive.containsMatchIn(text))return "SENSITIVE_BLOCKED"
+        if(negative.containsMatchIn(text))return "NOT_CONFIRMED"
+        val tx=parse(e) ?: return "AMOUNT_OR_DIRECTION_UNKNOWN"
+        return if(tx.description==null) "MEMO_MISSING_OR_UNSAFE" else "PARSED"
+    }
     fun parse(e:NotificationEnvelope):ParsedTransaction? {
+        val adapter=ProviderAdapterRegistry.select(e.appLabel)
         val text=fold(listOf(e.title,e.body).distinct().joinToString(" "))
         if (text.isBlank() || sensitive.containsMatchIn(text) || negative.containsMatchIn(text)) return null
         val incoming=inbound.containsMatchIn(text); val outgoing=outbound.containsMatchIn(text)
@@ -34,6 +44,11 @@ object TransactionParser {
             val value=amount(m.groupValues[2].ifBlank{m.groupValues[4]}) ?: return null
             candidates.add(value to if(sign=="+") "IN" else "OUT")
         }
+        // Signed PS is a transaction field only for the TPBank template family; unsigned values remain ambiguous.
+        if(adapter.signedField) for(m in Regex("(?:^|\\s)ps\\s*[:=]\\s*([+-])\\s*($money)\\s*$currency").findAll(text)) {
+            val value=amount(m.groupValues[2]) ?: return null
+            candidates.add(value to if(m.groupValues[1]=="+") "IN" else "OUT")
+        }
         for((pattern,direction) in listOf(inAmount to "IN",outAmount to "OUT")) for(m in pattern.findAll(text)) {
             candidates.add((amount(m.groupValues[1]) ?: return null) to direction)
         }
@@ -42,6 +57,6 @@ object TransactionParser {
         // Persist only normalized fields and an explicitly labelled, filtered memo.
         val date=Instant.ofEpochMilli(e.postedAt).toString()
         val id=MessageDigest.getInstance("SHA-256").digest("${e.packageName}|${e.eventKey}|${e.postedAt}|$value|$direction".toByteArray()).joinToString(""){"%02x".format(it)}
-        return ParsedTransaction(id,value,direction,date,MemoPolicy.extract(e.body))
+        return ParsedTransaction(id,value,direction,date,MemoPolicy.extract(e.body,adapter.extraMemoLabels))
     }
 }

@@ -4,7 +4,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:background="@drawable/bna_hero">
             <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_banknoti_logo" android:contentDescription="Logo BankNotiAndroid"/>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BankNotiAndroid" android:textSize="25sp" android:textColor="#FFFFFF" android:textStyle="bold" android:layout_marginTop="12dp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhật ký giao dịch cá nhân · V2.3" android:textSize="13sp" android:textColor="#DCE9FF" android:layout_marginTop="5dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhật ký giao dịch cá nhân · V2.4" android:textSize="13sp" android:textColor="#DCE9FF" android:layout_marginTop="5dp"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Trạng thái" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
@@ -20,7 +20,7 @@
                 </LinearLayout>
             </LinearLayout>
             <Button style="@style/BnaSecondary" android:id="@+id/btnNotificationAccess" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Cấp quyền Notification Access"/>
-            <Button style="@style/BnaSecondary" android:id="@+id/btnPause" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Tiếp tục nhận thông báo"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnPause" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Tiếp tục nhận thông báo"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ngân hàng &amp; ví điện tử" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
@@ -30,15 +30,18 @@
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cloudflare Worker" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tùy chọn · Mặc định dữ liệu lưu cục bộ." android:textSize="13sp" android:textColor="#475569" android:layout_marginTop="4dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhập URL và khóa một lần. Chỉ đồng bộ sau khi đồng ý thiết lập." android:textSize="13sp" android:textColor="#475569" android:layout_marginTop="4dp"/>
             <EditText android:id="@+id/etBaseUrl" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:layout_marginTop="8dp" android:background="@drawable/bna_input" android:hint="https://your-worker.workers.dev" android:inputType="textUri" android:padding="12dp" android:singleLine="true" android:textSize="14sp" android:importantForAutofill="no"/>
             <EditText android:id="@+id/etApiKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:layout_marginTop="8dp" android:background="@drawable/bna_input" android:hint="BANK_API_KEY" android:inputType="textPassword" android:padding="12dp" android:singleLine="true" android:textSize="14sp" android:importantForAutofill="no"/>
-            <Button style="@style/BnaSecondary" android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Lưu cấu hình Cloudflare"/>
-            <Button style="@style/BnaPrimary" android:id="@+id/btnSync" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Bật đồng bộ Cloudflare (tùy chọn)"/>
-            <Button style="@style/BnaSecondary" android:id="@+id/btnMemoReview" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Bật duyệt nội dung trước khi gửi"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Lưu cấu hình / thiết lập"/>
+            <Button style="@style/BnaPrimary" android:id="@+id/btnSync" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Bật đồng bộ Cloudflare (tùy chọn)"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnMemoReview" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Bật duyệt nội dung trước khi gửi"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Lịch sử &amp; công cụ" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnHealth" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Kiểm tra kết nối API (không ghi)"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnParserLab" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Parser Test Lab · dữ liệu giả lập"/>
+            <Button style="@style/BnaSecondary" android:id="@+id/btnPrivacySettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Cài đặt quyền riêng tư"/>
             <Button style="@style/BnaSecondary" android:id="@+id/btnHistory" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Lịch sử trên thiết bị"/>
             <Button style="@style/BnaSecondary" android:id="@+id/btnRetry" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Gửi lại giao dịch đang chờ"/>
             <Button style="@style/BnaDanger" android:id="@+id/btnClear" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Xóa dữ liệu cục bộ"/>

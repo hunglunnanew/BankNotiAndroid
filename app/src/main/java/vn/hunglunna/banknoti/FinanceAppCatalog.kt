@@ -47,6 +47,8 @@ object FinanceAppCatalog {
     fun normalize(value: String): String = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").replace('đ','d').replace(Regex("[^a-z0-9]+"), " ").trim()
     private val labelIndex = entries.flatMap { e -> e.aliases.map { normalize(it) to e.kind } }.toMap()
+    // Only a catalogue label may be shared, never a package name or free-form app label.
+    fun providerId(appLabel: String): String? = normalize(appLabel).takeIf { it in labelIndex }?.replace(' ', '_')
     fun classify(packageName: String, appLabel: String): Kind? =
         exactPackages[packageName.lowercase(Locale.ROOT)] ?: labelIndex[normalize(appLabel)]
 }

@@ -21,9 +21,11 @@ class SendTransactionWorker(context:Context,params:WorkerParameters):Worker(cont
             val body=JSONObject().put("transactionNumber",id).put("amount",tx.getLong("amount")).put("type",tx.getString("type")).put("transactionDate",tx.getString("transactionDate")).put("currency","VND")
             val epoch=SettingsStore.memoEpoch(applicationContext)
             val memo=tx.optString("description", "")
-            if(epoch.isNotBlank() && MemoPolicy.safe(memo)) {
-                if(tx.optString("reviewEpoch")!=epoch) return@runBlocking Result.success()
-                if(tx.optBoolean("shareMemo",false)) body.put("description",memo)
+            val provider=FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""))
+            if(epoch.isNotBlank() && (MemoPolicy.safe(memo) || provider!=null)) {
+                if(tx.optString("reviewEpoch")!=epoch) { dao.notePending(id,"review_required"); return@runBlocking Result.success() }
+                if(tx.optBoolean("shareMemo",false) && MemoPolicy.safe(memo)) body.put("description",memo)
+                if(tx.optBoolean("shareProvider",false) && provider!=null) body.put("provider",provider)
             }
             val conn=URI("$url/api/transactions").toURL().openConnection() as HttpsURLConnection
             try {
@@ -34,11 +36,11 @@ class SendTransactionWorker(context:Context,params:WorkerParameters):Worker(cont
                 conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
                 when(val status=conn.responseCode) {
                     200,201 -> { dao.markSent(id); Result.success() }
-                    408,429,500,502,503,504 -> if(runAttemptCount<8) Result.retry() else {dao.markFailed(id,"retry_limit"); Result.failure()}
+                    408,429,500,502,503,504 -> if(runAttemptCount<8) { dao.notePending(id,"http_$status"); Result.retry() } else {dao.markFailed(id,"retry_limit"); Result.failure()}
                     else -> {dao.markFailed(id,"http_$status"); Result.failure()}
                 }
             } finally {conn.disconnect()}
-        } catch(_:Exception) { if(runAttemptCount<8) Result.retry() else {dao.markFailed(id,"retry_limit"); Result.failure()} }
+        } catch(_:Exception) { if(runAttemptCount<8) { dao.notePending(id,"network_or_payload"); Result.retry() } else {dao.markFailed(id,"retry_limit"); Result.failure()} }
     }
     companion object {
         const val KEY_TRANSACTION_ID="transaction_id"

@@ -23,6 +23,11 @@ object SettingsStore {
             prefs.edit().putBoolean(KEY_PAUSED,true).putBoolean("sync_enabled",false)
                 .remove("memo_review_epoch").putBoolean("memo_v23_initialized",true).apply()
         }
+        if (!prefs.getBoolean("setup_v24_initialized",false)) {
+            // New optional provider field: obtain fresh setup consent, preserve data and credentials.
+            prefs.edit().putBoolean(KEY_PAUSED,true).putBoolean("sync_enabled",false)
+                .remove("memo_review_epoch").putBoolean("setup_v24_initialized",true).apply()
+        }
         return prefs
     }
 

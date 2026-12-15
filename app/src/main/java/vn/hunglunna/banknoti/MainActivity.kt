@@ -77,7 +77,40 @@ class MainActivity : AppCompatActivity() {
                 CoroutineScope(Dispatchers.IO).launch { BankNotiDatabase.get(this@MainActivity).queueDao().clear(); withContext(Dispatchers.Main) { refreshStatus() } }
             }.setNegativeButton("Hủy",null).show()
         }
+        findViewById<Button>(R.id.btnPrivacySettings).setOnClickListener { privacySettings() }
+        findViewById<Button>(R.id.btnParserLab).setOnClickListener { ParserTestLab.show(this) }
+        findViewById<Button>(R.id.btnHealth).setOnClickListener { checkConnection() }
         refreshStatus()
+    }
+
+    private fun privacySettings() {
+        val choices = arrayOf(
+            if (SettingsStore.isPaused(this)) "Tiếp tục nhận thông báo" else "Tạm dừng nhận thông báo",
+            if (SettingsStore.syncEnabled(this)) "Tắt đồng bộ Cloudflare" else "Bật đồng bộ Cloudflare",
+            if (SettingsStore.memoEpoch(this).isBlank()) "Bật duyệt nội dung / nguồn" else "Tắt duyệt nội dung / nguồn",
+            "Quản lý quyền Notification Access"
+        )
+        AlertDialog.Builder(this).setTitle("Cài đặt quyền riêng tư").setItems(choices) { _, index ->
+            when(index) {
+                0 -> btnPause.performClick()
+                1 -> toggleSync()
+                2 -> toggleMemoReview()
+                3 -> findViewById<Button>(R.id.btnNotificationAccess).performClick()
+            }
+        }.setNegativeButton("Đóng",null).show()
+    }
+
+    private fun checkConnection() {
+        val url=SettingsStore.baseUrl(this); val key=SettingsStore.apiKey(this)
+        if(!SendTransactionWorker.validBase(url)||key.isBlank()) { Toast.makeText(this,"Chưa lưu cấu hình.",Toast.LENGTH_SHORT).show();return }
+        CoroutineScope(Dispatchers.IO).launch {
+            val status=runCatching {
+                val conn=java.net.URI("$url/api/health").toURL().openConnection() as javax.net.ssl.HttpsURLConnection
+                try { conn.instanceFollowRedirects=false;conn.connectTimeout=10000;conn.readTimeout=10000;conn.setRequestProperty("X-API-Key",key);conn.responseCode } finally {conn.disconnect()}
+            }.getOrDefault(-1)
+            val msg=when(status){200->"API, khóa ghi và schema D1 V2.4 hoạt động. Không gửi giao dịch.";401->"Khóa ghi không hợp lệ.";404->"Worker chưa hỗ trợ health check V2.4.";503,500->"Worker hoặc D1 chưa sẵn sàng.";-1->"Không kết nối được.";else->"HTTP $status"}
+            withContext(Dispatchers.Main){if(!isFinishing&&!isDestroyed) AlertDialog.Builder(this@MainActivity).setTitle("Kiểm tra kết nối").setMessage(msg).setPositiveButton("Đóng",null).show()}
+        }
     }
 
     private fun toggleSync() {
@@ -90,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this,"Lưu Worker riêng và khóa ghi trước.",Toast.LENGTH_LONG).show(); return
         }
         AlertDialog.Builder(this).setTitle("Cho phép đồng bộ Cloudflare?")
-            .setMessage("Chỉ dùng Worker do bạn quản lý, với giao dịch của chính bạn. Gửi số tiền, chiều, thời điểm và mã định danh; gồm bản ghi đang chờ. Không gửi tên ngân hàng hay số tài khoản. Nội dung chỉ gửi khi bạn bật chế độ duyệt riêng và duyệt từng bản ghi. Bạn có thể tắt bất kỳ lúc nào.")
+            .setMessage("Chỉ dùng Worker do bạn quản lý, với giao dịch của chính bạn. Gửi số tiền, chiều, thời điểm và mã định danh; gồm bản ghi đang chờ. Không gửi số tài khoản. Nội dung và mã nguồn ngân hàng trong danh mục chỉ gửi khi bạn bật chế độ duyệt riêng và duyệt từng bản ghi. Bạn có thể tắt bất kỳ lúc nào.")
             .setPositiveButton("Đồng ý bật") { _, _ -> SettingsStore.setSyncEnabled(this,true); WorkerScheduler.enqueuePending(this); refreshStatus() }
             .setNegativeButton("Không",null).show()
     }
@@ -103,7 +136,7 @@ class MainActivity : AppCompatActivity() {
         }
         if(!SettingsStore.syncEnabled(this)) { Toast.makeText(this,"Bật đồng bộ cơ bản trước.",Toast.LENGTH_LONG).show(); return }
         AlertDialog.Builder(this).setTitle("Duyệt nội dung từng giao dịch")
-            .setMessage("Nội dung có thể chứa thông tin riêng tư. Khi bật, bản ghi mới có nội dung sẽ chờ bạn duyệt trong Lịch sử. Chỉ gửi nội dung khi bạn đồng ý từng bản ghi; không gửi tên nguồn. Chỉ duyệt dữ liệu thử nghiệm không nhạy cảm. Các bản ghi SENT cũ không gửi lại.")
+            .setMessage("Nội dung có thể chứa thông tin riêng tư. Khi bật, bản ghi mới có nội dung sẽ chờ bạn duyệt trong Lịch sử. Chỉ gửi nội dung khi bạn đồng ý từng bản ghi; mã nguồn trong danh mục chỉ gửi khi duyệt từng bản ghi. Chỉ duyệt dữ liệu thử nghiệm không nhạy cảm. Các bản ghi SENT cũ không gửi lại.")
             .setPositiveButton("Bật chế độ duyệt") { _,_ -> SettingsStore.setMemoReview(this,true); refreshStatus() }
             .setNegativeButton("Hủy",null).show()
     }
@@ -138,9 +171,19 @@ class MainActivity : AppCompatActivity() {
             etApiKey.hint = "API key đã được mã hóa và lưu"
         }
 
-        WorkerScheduler.enqueuePending(this)
         Toast.makeText(this, "Đã lưu cấu hình Cloudflare.", Toast.LENGTH_SHORT).show()
         refreshStatus()
+        if(!SettingsStore.syncEnabled(this) && SettingsStore.apiKey(this).length>=24) {
+            AlertDialog.Builder(this).setTitle("Hoàn tất thiết lập một lần")
+                .setMessage("Chỉ dùng môi trường thử nghiệm và nguồn đã chọn. Trước khi đồng ý, kiểm tra hàng đợi chỉ chứa dữ liệu được phép gửi. Đồng ý tự đồng bộ các trường cơ bản của cả bản ghi đang chờ và mới? Nội dung và nguồn vẫn phải duyệt riêng. Có thể dừng trong Cài đặt quyền riêng tư.")
+                .setPositiveButton("Đồng ý thiết lập") { _,_ ->
+                    SettingsStore.setPaused(this,false); SettingsStore.setSyncEnabled(this,true)
+                    WorkerScheduler.enqueuePending(this);refreshStatus()
+                }.setNeutralButton("Thiết lập và duyệt nội dung") { _,_ ->
+                    SettingsStore.setSyncEnabled(this,true);SettingsStore.setMemoReview(this,true)
+                    SettingsStore.setPaused(this,false);WorkerScheduler.enqueuePending(this);refreshStatus()
+                }.setNegativeButton("Chỉ lưu cấu hình",null).show()
+        }
     }
 
     private fun chooseApps() {
@@ -148,6 +191,7 @@ class MainActivity : AppCompatActivity() {
         FinanceAppPicker.show(this, sources, SettingsStore.allowedPackages(this)) { selected ->
             SettingsStore.saveAllowedPackages(this, selected)
             refreshStatus()
+            WorkerScheduler.enqueuePending(this)
             Toast.makeText(this, "Đã lưu ${selected.size} ứng dụng nguồn.", Toast.LENGTH_SHORT).show()
         }
     }
