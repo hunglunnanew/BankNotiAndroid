@@ -1,0 +1,8 @@
+BankNotiAndroid – Lunna Edition
+Android companion implementation by the project maintainer.
+
+The Cloudflare API workflow is based on:
+https://github.com/khoa95hg/ios-bank-noti-api
+
+The original repository declares the MIT License and credits Nguyễn Duy Khoa (2026).
+Retain the original MIT copyright and license notice when redistributing adapted portions.

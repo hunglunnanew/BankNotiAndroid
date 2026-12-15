@@ -1,0 +1,32 @@
+import vn.hunglunna.banknoti.*
+fun main(){
+ val cases=listOf(
+ Triple("TK 1234 (VND) + 200,000 luc 12:00. So du 800,000",200000L,"IN"),
+ Triple("TK 1234 (VND) - 75,000 luc 12:00",75000L,"OUT"),
+ Triple("Bạn đã nhận được 150.000 VND",150000L,"IN"),
+ Triple("Thanh toán thành công 50.000 đ",50000L,"OUT"),
+ Triple("Credited 1,000 VND",1000L,"IN"),
+ Triple("Debited 25,000 VND",25000L,"OUT"),
+ Triple("Bạn đã nhận được 100 VND",100L,"IN"),
+ Triple("Mã OTP: 123456. Đã thanh toán 100 VND",null,null),
+ Triple("Mã xác thực: 123456. Nhận được 100 VND",null,null),
+ Triple("Thanh toán không thành công 50.000 VND",null,null),
+ Triple("Đang xử lý. Đã thanh toán 50.000 VND",null,null),
+ Triple("Quảng cáo ưu đãi nhận được 100 VND",null,null),
+ Triple("Số dư 250.000 VND",null,null),
+ Triple("Giao dịch chuyển khoản 50.000 VND",null,null),
+ Triple("Đã thanh toán 10.50 VND",null,null),
+ Triple("Đã thanh toán 50.000 VND và nhận được 100 VND",null,null),
+ Triple("Đã thanh toán 50.000 USD",null,null),
+ Triple("Nhận được 0 VND",null,null),
+ Triple("TK 1234 (VND) + 1.000,000",null,null),
+ Triple("Thông báo mới",null,null))
+ for((index,c) in cases.withIndex()){
+  val p=TransactionParser.parse(NotificationEnvelope("test.bank","Test","",c.first,1700000000000,"key"))
+  check(p?.amount==c.second&&p?.type==c.third){"case ${index+1}: $p"}
+ }
+ val e=NotificationEnvelope("test.bank","Test","","Nhận được 10.000 VND",1700000000000,"k")
+ check(TransactionParser.parse(e)==TransactionParser.parse(e))
+ check(TransactionParser.parse(e)?.transactionNumber!=TransactionParser.parse(e.copy(eventKey="other"))?.transactionNumber)
+ println("PASS: ${cases.size} parser cases + 2 identity checks")
+}

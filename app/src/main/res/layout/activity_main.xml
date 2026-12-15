@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F7FB"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="BankNotiAndroid"
+            android:textColor="#111827"
+            android:textSize="27sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Lunna Edition V2 · Android 12 · Kotlin + Cloudflare"
+            android:textColor="#64748B"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvCaptureStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="#E8F5EE"
+            android:padding="14dp"
+            android:text="Đang kiểm tra trạng thái..."
+            android:textColor="#166534"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="1. Cloudflare Worker"
+            android:textColor="#111827"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etBaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#FFFFFF"
+            android:hint="https://your-worker.your-subdomain.workers.dev"
+            android:inputType="textUri"
+            android:padding="13dp"
+            android:singleLine="true" />
+
+        <EditText
+            android:id="@+id/etApiKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#FFFFFF"
+            android:hint="BANK_API_KEY (được mã hóa khi lưu)"
+            android:inputType="textPassword"
+            android:padding="13dp"
+            android:singleLine="true" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Lưu cấu hình Cloudflare" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="18dp"
+            android:background="#D8DEE9" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="2. Nguồn thông báo"
+            android:textColor="#111827"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSources"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Chưa chọn ứng dụng nguồn."
+            android:textColor="#475569"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnChooseApps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Chọn ngân hàng / ví điện tử của bạn" />
+
+        <Button
+            android:id="@+id/btnNotificationAccess"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Cấp quyền Notification Access" />
+
+        <Button
+            android:id="@+id/btnPause"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Tạm dừng nhận thông báo" />
+
+        <Button android:id="@+id/btnSync" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Bật đồng bộ Cloudflare (tùy chọn)" />
+        <Button android:id="@+id/btnHistory" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Lịch sử trên thiết bị" />
+        <Button android:id="@+id/btnClear" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Xóa dữ liệu cục bộ" />
+        <Button
+            android:id="@+id/btnRetry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Gửi lại giao dịch đang chờ" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="18dp"
+            android:background="#D8DEE9" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="3. Samsung Bixby Routines"
+            android:textColor="#111827"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Routines chỉ hỗ trợ điều kiện và cài đặt hệ thống. Kotlin vẫn là thành phần nhận thông báo và gửi giao dịch."
+            android:textColor="#475569"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnRoutinesGuide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Xem cách thiết lập Bixby Routines" />
+
+        <Button
+            android:id="@+id/btnBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Mở cài đặt pin / chạy nền" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="#E8EEF9"
+            android:padding="13dp"
+            android:text="Quyền riêng tư: chỉ xử lý ứng dụng bạn chọn; loại bỏ thông báo OTP/mã xác thực; không đọc SMS, danh bạ, màn hình hoặc mật khẩu. Mặc định lưu cục bộ. Chỉ đồng bộ khi bạn bật; không gửi nội dung thô, tên ngân hàng hoặc số tài khoản."
+            android:textColor="#1E3A8A"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Lưu ý: hỗ trợ mọi ứng dụng có thông báo giao dịch dạng văn bản, nhưng mỗi ngân hàng/ví có thể dùng mẫu riêng. Mẫu chưa nhận diện sẽ bị bỏ qua, không tự gửi nội dung thô."
+            android:textColor="#92400E"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

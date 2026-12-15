@@ -1,0 +1,28 @@
+{
+  "name": "banknoti-lunna",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test tests/worker.test.mjs",
+    "db:migrations:apply": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrations:apply && wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "BANK_API_KEY": {
+        "description": "Khóa ghi riêng, tạo ngẫu nhiên ít nhất 32 ký tự; chỉ nhập vào Android của bạn."
+      },
+      "BANK_READ_KEY": {
+        "description": "Khóa đọc/xóa riêng, tạo ngẫu nhiên khác khóa ghi, giữ ngoài Android."
+      }
+    }
+  }
+}

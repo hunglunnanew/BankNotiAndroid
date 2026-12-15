@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../cloudflare-worker/src/index.js';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0001_init.sql',import.meta.url),'utf8'));
+const env={BANK_API_KEY:'test-write-key-not-a-real-secret',BANK_READ_KEY:'test-read-key-not-a-real-secret',DB:{prepare(sql){let args=[];return {bind(...a){args=a;return this},async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}},async all(){return {results:db.prepare(sql).all(...args)}}}}}};
+const valid={transactionNumber:'a'.repeat(64),amount:20000,type:'IN',currency:'VND',transactionDate:'2026-12-15T12:00:00Z'};
+const req=(method,body,key=env.BANK_API_KEY,suffix='')=>worker.fetch(new Request('https://example.test/api/transactions'+suffix,{method,headers:{'X-API-Key':key,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
+test('create and deduplicate',async()=>{assert.equal((await req('POST',valid)).status,201);assert.equal((await req('POST',valid)).status,200)});
+test('reject unknown fields and invalid data',async()=>{for(const x of [{...valid,rawText:'synthetic'},{...valid,amount:-1},{...valid,type:'bad'},{...valid,amount:1.5},{...valid,currency:'USD'}])assert.equal((await req('POST',x)).status,422)});
+test('separate keys and no query key',async()=>{assert.equal((await req('GET')).status,401);assert.equal((await req('POST',valid,env.BANK_READ_KEY)).status,401);assert.equal((await req('GET',undefined,'','?key='+env.BANK_READ_KEY)).status,401)});
+test('filter and delete confirmation',async()=>{const r=await req('GET',undefined,env.BANK_READ_KEY,'?type=IN');assert.equal(r.status,200);assert.equal((await r.json()).data.length,1);assert.equal((await req('DELETE',undefined,env.BANK_READ_KEY)).status,400);assert.equal((await req('DELETE',undefined,env.BANK_READ_KEY,'?confirm=delete-all')).status,200);assert.equal((await (await req('GET',undefined,env.BANK_READ_KEY)).json()).data.length,0)});
+test('size limit',async()=>{assert.equal((await req('POST',{data:'a'.repeat(3000)})).status,413)});
+
+test('fails closed if keys are missing or identical',async()=>{for(const bad of [{...env,BANK_READ_KEY:''},{...env,BANK_READ_KEY:env.BANK_API_KEY}]){const r=await worker.fetch(new Request('https://example.test/api/transactions',{headers:{'X-API-Key':env.BANK_API_KEY}}),bad);assert.equal(r.status,503)}});
