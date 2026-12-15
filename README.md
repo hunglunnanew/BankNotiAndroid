@@ -4,9 +4,9 @@
 
 Ứng dụng nhật ký giao dịch cá nhân dựa trên thông báo Android, lấy cảm hứng từ [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api). Có thể dùng cục bộ không cần Cloudflare. Backend và dữ liệu tách riêng dự án iOS. Không phải API chính thức của ngân hàng, không chứng minh thanh toán đã hoàn tất.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/YOUR_GITHUB_OWNER/BankNotiAndroid)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hunglunnanew/BankNotiAndroid)
 
-> **Thiết lập nút trên:** sau khi tải mã nguồn lên GitHub, bấm biểu tượng bút chì ở README.md, thay `YOUR_GITHUB_OWNER/BankNotiAndroid` trong URL nút bằng `chủ-repo/tên-repo` thực tế. Commit thay đổi. Nút yêu cầu repository public và có thể tạo một repo mới trong tài khoản Cloudflare/GitHub khi triển khai. Nếu muốn repo private hoặc không muốn tạo repo mới, dùng cách nhập repo trực tiếp bên dưới.
+
 
 ## 1. Tải mã nguồn lên GitHub
 
