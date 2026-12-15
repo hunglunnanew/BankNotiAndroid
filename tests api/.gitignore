@@ -1,0 +1,4 @@
+# Secrets: never commit the live Cloudflare read key
+key.txt
+__pycache__/
+*.py[cod]

@@ -21,3 +21,20 @@ node_modules/
 *.aab
 *.log
 .DS_Store
+# API credentials
+key.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local configuration
+local.properties
