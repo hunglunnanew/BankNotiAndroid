@@ -9,8 +9,17 @@ object SettingsStore {
     private const val KEY_ALLOWED_PACKAGES = "allowed_packages"
     private const val KEY_PAUSED = "capture_paused"
 
-    private fun prefs(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    @Synchronized
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("finance_picker_v22", false)) {
+            // Require fresh explicit source choice after the old unrestricted picker.
+            prefs.edit().putStringSet(KEY_ALLOWED_PACKAGES, emptySet<String>())
+                .putBoolean(KEY_PAUSED, true).putBoolean("sync_enabled", false)
+                .putBoolean("finance_picker_v22", true).apply()
+        }
+        return prefs
+    }
 
     fun baseUrl(context: Context): String =
         prefs(context).getString(KEY_BASE_URL, "") ?: ""

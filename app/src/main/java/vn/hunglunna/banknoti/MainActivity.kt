@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import androidx.work.WorkManager
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -136,62 +135,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun chooseApps() {
-        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-
-        @Suppress("DEPRECATION")
-        val activities = packageManager.queryIntentActivities(
-            launcherIntent,
-            PackageManager.MATCH_ALL
-        )
-
-        val apps = activities
-            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
-            .filter { it.first != packageName }
-            .distinctBy { it.first }
-            .sortedBy { it.second.lowercase() }
-
-        if (apps.isEmpty()) {
-            Toast.makeText(this, "Không tìm thấy ứng dụng có biểu tượng mở.", Toast.LENGTH_SHORT).show()
-            return
+        val sources = FinanceAppPicker.installed(this)
+        FinanceAppPicker.show(this, sources, SettingsStore.allowedPackages(this)) { selected ->
+            SettingsStore.saveAllowedPackages(this, selected)
+            refreshStatus()
+            Toast.makeText(this, "Đã lưu ${selected.size} ứng dụng nguồn.", Toast.LENGTH_SHORT).show()
         }
-
-        val selected = SettingsStore.allowedPackages(this).toMutableSet()
-        val labels = apps.map { "${it.second}  (${it.first})" }.toTypedArray()
-        val checked = BooleanArray(apps.size) { index -> selected.contains(apps[index].first) }
-
-        AlertDialog.Builder(this)
-            .setTitle("Chọn ứng dụng ngân hàng / ví")
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                val pkg = apps[which].first
-                if (isChecked) selected.add(pkg) else selected.remove(pkg)
-            }
-            .setPositiveButton("Lưu lựa chọn") { _, _ ->
-                SettingsStore.saveAllowedPackages(this, selected)
-                WorkerScheduler.enqueuePending(this)
-                refreshStatus()
-                Toast.makeText(this, "Đã lưu ${selected.size} ứng dụng nguồn.", Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton("Bỏ chọn tất cả") { _, _ ->
-                SettingsStore.saveAllowedPackages(this, emptySet())
-                refreshStatus()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
     }
 
     private fun refreshStatus() {
         val allowed = SettingsStore.allowedPackages(this)
-        tvSources.text = if (allowed.isEmpty()) {
-            "Chưa chọn ứng dụng. Danh sách có thể gồm mọi ứng dụng ngân hàng/ví đã cài và có biểu tượng mở."
+        val recognized = FinanceAppPicker.installed(this)
+        val names = recognized.filter { it.packageName in allowed }.map { it.label }
+        tvSources.text = if (names.isEmpty()) {
+            "Chưa chọn nguồn · ${recognized.size} ứng dụng được nhận diện"
         } else {
-            "Đã chọn ${allowed.size} ứng dụng:\n" + allowed.joinToString("\n")
+            "${names.size} nguồn đã chọn · ${recognized.size} ứng dụng được nhận diện\n" + names.joinToString(" • ")
         }
+        findViewById<TextView>(R.id.tvSourceCount).text = names.size.toString()
+        findViewById<TextView>(R.id.tvSyncStatus).text = if (SettingsStore.syncEnabled(this)) "Đã bật" else "Tắt"
 
-        val component = ComponentName(this, BankNotificationListener::class.java).flattenToString()
+
         val enabled = Settings.Secure.getString(
             contentResolver,
             "enabled_notification_listeners"
-        )?.split(":")?.any { it.equals(component, ignoreCase = true) } == true
+        )?.split(":")?.any { ComponentName.unflattenFromString(it) == ComponentName(this, BankNotificationListener::class.java) } == true
 
         val paused = SettingsStore.isPaused(this)
         tvCaptureStatus.text = when {
