@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.time.Instant
 
 data class NotificationEnvelope(val packageName:String,val appLabel:String,val title:String,val body:String,val postedAt:Long,val eventKey:String="")
-data class ParsedTransaction(val transactionNumber:String,val amount:Long,val type:String,val transactionDate:String)
+data class ParsedTransaction(val transactionNumber:String,val amount:Long,val type:String,val transactionDate:String,val description:String?=null)
 object TransactionParser {
     private fun fold(value:String)=Normalizer.normalize(value.lowercase().replace('đ','d'),Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("\\s+")," ").trim()
     private val sensitive=Regex("\\b(otp|pin|cvv|cvc|password|passcode|verification|authentication|security code|login|sign in|token)\\b|ma (xac thuc|dang nhap|bao mat|otp|pin|x[iac]+ nhan)|mat khau|xac minh|dang nhap|khong chia se|khong cung cap|do not share|verify|smart otp|soft otp")
@@ -39,9 +39,9 @@ object TransactionParser {
         }
         val (value,direction)=candidates.singleOrNull() ?: return null
         if((incoming && direction!="IN") || (outgoing && direction!="OUT")) return null
-        // No notification content, account, balance, memo, or app label in persisted data.
+        // Persist only normalized fields and an explicitly labelled, filtered memo.
         val date=Instant.ofEpochMilli(e.postedAt).toString()
         val id=MessageDigest.getInstance("SHA-256").digest("${e.packageName}|${e.eventKey}|${e.postedAt}|$value|$direction".toByteArray()).joinToString(""){"%02x".format(it)}
-        return ParsedTransaction(id,value,direction,date)
+        return ParsedTransaction(id,value,direction,date,MemoPolicy.extract(e.body))
     }
 }

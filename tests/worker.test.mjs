@@ -5,6 +5,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0001_init.sql',import.meta.url),'utf8'));
+db.prepare("INSERT INTO transactions(id,amount,direction,observed_at) VALUES(?,?,?,?)").run('b'.repeat(64),123,'OUT','2026-12-15T00:00:00Z');
+db.exec(readFileSync(new URL('../cloudflare-worker/migrations/0002_description.sql',import.meta.url),'utf8'));
+assert.equal(db.prepare("SELECT description FROM transactions WHERE id=?").get('b'.repeat(64)).description,null);
 const env={BANK_API_KEY:'test-write-key-not-a-real-secret',BANK_READ_KEY:'test-read-key-not-a-real-secret',DB:{prepare(sql){let args=[];return {bind(...a){args=a;return this},async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}},async all(){return {results:db.prepare(sql).all(...args)}}}}}};
 const valid={transactionNumber:'a'.repeat(64),amount:20000,type:'IN',currency:'VND',transactionDate:'2026-12-15T12:00:00Z'};
 const req=(method,body,key=env.BANK_API_KEY,suffix='')=>worker.fetch(new Request('https://example.test/api/transactions'+suffix,{method,headers:{'X-API-Key':key,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
@@ -15,3 +18,14 @@ test('filter and delete confirmation',async()=>{const r=await req('GET',undefine
 test('size limit',async()=>{assert.equal((await req('POST',{data:'a'.repeat(3000)})).status,413)});
 
 test('fails closed if keys are missing or identical',async()=>{for(const bad of [{...env,BANK_READ_KEY:''},{...env,BANK_READ_KEY:env.BANK_API_KEY}]){const r=await worker.fetch(new Request('https://example.test/api/transactions',{headers:{'X-API-Key':env.BANK_API_KEY}}),bad);assert.equal(r.status,503)}});
+
+test('optional memo, migration preserves older rows and rejects sensitive content',async()=>{
+ const sample={...valid,transactionNumber:'c'.repeat(64),description:'Thanh toán đơn hàng DH001'};
+ assert.equal((await req('POST',sample)).status,201);
+ const data=(await (await req('GET',undefined,env.BANK_READ_KEY)).json()).data;
+ assert.equal(data.find(x=>x.transactionNumber===sample.transactionNumber).description,sample.description);
+ assert.equal((await req('POST',{...sample,description:'OTP 123456'})).status,422);
+ assert.equal((await req('POST',{...sample,description:'so tai khoan 123456789'})).status,422);
+ assert.equal((await req('POST',{...sample,description:'a'.repeat(121)})).status,422);
+ assert.equal((await req('POST',{...sample,sourceLabel:'bank'})).status,422);
+});

@@ -45,6 +45,10 @@ interface QueueDao {
 
     @Query("SELECT * FROM queued_transactions ORDER BY createdAt DESC LIMIT 50")
     suspend fun recent(): List<QueuedTransaction>
+    @Query("SELECT * FROM queued_transactions ORDER BY createdAt DESC LIMIT 1000")
+    suspend fun historyRows(): List<QueuedTransaction>
+    @Query("UPDATE queued_transactions SET encryptedPayload = :payload, status = 'PENDING', lastError = NULL WHERE transactionId = :id AND status != 'SENT'")
+    suspend fun saveReview(id:String,payload:String):Int
     @Query("DELETE FROM queued_transactions")
     suspend fun clear()
     @Query("SELECT COUNT(*) FROM queued_transactions WHERE status = 'PENDING'")

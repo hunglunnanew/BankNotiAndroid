@@ -28,5 +28,18 @@ fun main(){
  val e=NotificationEnvelope("test.bank","Test","","Nhận được 10.000 VND",1700000000000,"k")
  check(TransactionParser.parse(e)==TransactionParser.parse(e))
  check(TransactionParser.parse(e)?.transactionNumber!=TransactionParser.parse(e.copy(eventKey="other"))?.transactionNumber)
+ val memoCases=listOf(
+  "Biến động số dư +150.000 VND. Nội dung: Thanh toán đơn hàng DH001" to "Thanh toán đơn hàng DH001",
+  "TK (VND) + 50,000; ND: Thanh toan don hang DH002; So du: 900000" to "Thanh toan don hang DH002",
+  "Giao dịch +50.000 VND\nDiễn giải: Hoàn trả chi phí\nSố dư: 700000" to "Hoàn trả chi phí",
+  "Giao dịch +50.000 VND. Nội dung: số tài khoản 123456789" to null,
+  "Giao dịch +50.000 VND. Nội dung: user@example.test" to null,
+  "Giao dịch +50.000 VND. ND: 090 123 4567" to null,
+  "Giao dịch +50.000 VND" to null,
+  "Giao dịch +50.000 VND. ND: A\nND: B" to null,
+  "Giao dịch +50.000 VND. Nội dung: OTP 123456" to null)
+ for((body,expected) in memoCases) { val result=TransactionParser.parse(e.copy(body=body));check(result?.description==expected){"memo case: $body -> $result"};if(!body.contains("OTP")) check(result!=null) }
+ check(MemoPolicy.fold("Thanh toán ĐƠN HÀNG")=="thanh toan don hang")
+ println("PASS: ${memoCases.size} memo cases + accent normalization")
  println("PASS: ${cases.size} parser cases + 2 identity checks")
 }

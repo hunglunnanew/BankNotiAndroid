@@ -19,12 +19,18 @@ class SendTransactionWorker(context:Context,params:WorkerParameters):Worker(cont
             val tx=JSONObject(SecureStore.decrypt(record.encryptedPayload))
             if(tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
             val body=JSONObject().put("transactionNumber",id).put("amount",tx.getLong("amount")).put("type",tx.getString("type")).put("transactionDate",tx.getString("transactionDate")).put("currency","VND")
+            val epoch=SettingsStore.memoEpoch(applicationContext)
+            val memo=tx.optString("description", "")
+            if(epoch.isNotBlank() && MemoPolicy.safe(memo)) {
+                if(tx.optString("reviewEpoch")!=epoch) return@runBlocking Result.success()
+                if(tx.optBoolean("shareMemo",false)) body.put("description",memo)
+            }
             val conn=URI("$url/api/transactions").toURL().openConnection() as HttpsURLConnection
             try {
                 conn.instanceFollowRedirects=false
                 conn.requestMethod="POST"; conn.connectTimeout=15000; conn.readTimeout=15000; conn.doOutput=true
                 conn.setRequestProperty("Content-Type","application/json"); conn.setRequestProperty("X-API-Key",key)
-                if(!SettingsStore.syncEnabled(applicationContext) || SettingsStore.isPaused(applicationContext) || url!=SettingsStore.baseUrl(applicationContext)) return@runBlocking Result.success()
+                if(!SettingsStore.syncEnabled(applicationContext) || SettingsStore.isPaused(applicationContext) || url!=SettingsStore.baseUrl(applicationContext) || key!=SettingsStore.apiKey(applicationContext) || epoch!=SettingsStore.memoEpoch(applicationContext) || tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
                 conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
                 when(val status=conn.responseCode) {
                     200,201 -> { dao.markSent(id); Result.success() }

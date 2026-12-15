@@ -44,12 +44,15 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSave).setOnClickListener { saveSettings() }
         findViewById<Button>(R.id.btnChooseApps).setOnClickListener { chooseApps() }
         findViewById<Button>(R.id.btnNotificationAccess).setOnClickListener {
-            AlertDialog.Builder(this).setTitle("Quyền truy cập thông báo").setMessage("Android cấp quyền xem thông báo toàn hệ thống. Ứng dụng chỉ xử lý nguồn bạn chọn, bỏ qua mã xác thực và không lưu nội dung thô. Chỉ dùng trên thiết bị của bạn.").setPositiveButton("Mở cài đặt") { _, _ -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.setNegativeButton("Hủy",null).show()
+            AlertDialog.Builder(this).setTitle("Quyền truy cập thông báo").setMessage("Android cấp quyền xem thông báo toàn hệ thống. Ứng dụng chỉ xử lý nguồn bạn chọn, bỏ qua mã xác thực và không lưu nội dung thô. Nội dung chuyển khoản có nhãn rõ ràng, đã lọc, được lưu mã hóa cục bộ. Chỉ dùng trên thiết bị của bạn.").setPositiveButton("Mở cài đặt") { _, _ -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.setNegativeButton("Hủy",null).show()
         }
         btnPause.setOnClickListener {
-            SettingsStore.setPaused(this, !SettingsStore.isPaused(this))
-            if (SettingsStore.isPaused(this)) WorkManager.getInstance(this).cancelAllWorkByTag("banknoti-sync") else WorkerScheduler.enqueuePending(this)
-            refreshStatus()
+            if(SettingsStore.isPaused(this)) {
+                AlertDialog.Builder(this).setTitle("Tiếp tục nhận thông báo?")
+                    .setMessage("Lưu cục bộ số tiền, loại, thời gian và nội dung chuyển khoản đã lọc nếu thông báo có nhãn rõ. Không lưu thông báo thô. Chỉ dùng thiết bị và nguồn do bạn quản lý.")
+                    .setPositiveButton("Tiếp tục") { _,_ -> SettingsStore.setPaused(this,false); WorkerScheduler.enqueuePending(this);refreshStatus() }
+                    .setNegativeButton("Hủy",null).show()
+            } else { SettingsStore.setPaused(this,true); WorkManager.getInstance(this).cancelAllWorkByTag("banknoti-sync");refreshStatus() }
         }
         findViewById<Button>(R.id.btnRetry).setOnClickListener {
             WorkerScheduler.enqueuePending(this, resetFailed = true)
@@ -65,6 +68,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSync).setOnClickListener { toggleSync() }
         findViewById<Button>(R.id.btnHistory).setOnClickListener { history() }
+        findViewById<Button>(R.id.btnMemoReview).setOnClickListener { toggleMemoReview() }
         findViewById<Button>(R.id.btnClear).setOnClickListener {
             AlertDialog.Builder(this).setMessage("Xóa dữ liệu cục bộ? Không xóa dữ liệu đã đồng bộ.").setPositiveButton("Xóa") { _, _ ->
                 SettingsStore.setSyncEnabled(this, false)
@@ -86,19 +90,24 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this,"Lưu Worker riêng và khóa ghi trước.",Toast.LENGTH_LONG).show(); return
         }
         AlertDialog.Builder(this).setTitle("Cho phép đồng bộ Cloudflare?")
-            .setMessage("Chỉ dùng Worker do bạn quản lý, với giao dịch của chính bạn. Gửi số tiền, chiều, thời điểm và mã định danh; gồm bản ghi đang chờ. Không gửi tên ngân hàng, nội dung hay số tài khoản. Bạn có thể tắt bất kỳ lúc nào.")
+            .setMessage("Chỉ dùng Worker do bạn quản lý, với giao dịch của chính bạn. Gửi số tiền, chiều, thời điểm và mã định danh; gồm bản ghi đang chờ. Không gửi tên ngân hàng hay số tài khoản. Nội dung chỉ gửi khi bạn bật chế độ duyệt riêng và duyệt từng bản ghi. Bạn có thể tắt bất kỳ lúc nào.")
             .setPositiveButton("Đồng ý bật") { _, _ -> SettingsStore.setSyncEnabled(this,true); WorkerScheduler.enqueuePending(this); refreshStatus() }
             .setNegativeButton("Không",null).show()
     }
-    private fun history() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val rows=BankNotiDatabase.get(this@MainActivity).queueDao().recent().mapNotNull { row -> runCatching {
-                val tx=org.json.JSONObject(SecureStore.decrypt(row.encryptedPayload))
-                "${tx.getString("type")} | ${tx.getLong("amount")} VND | ${tx.getString("transactionDate")} | ${row.status}"
-            }.getOrNull() }
-            withContext(Dispatchers.Main) { if(!isFinishing) AlertDialog.Builder(this@MainActivity).setTitle("50 giao dịch gần nhất").setMessage(rows.joinToString("\n").ifBlank { "Chưa có giao dịch." }).setPositiveButton("Đóng",null).show() }
+    private fun toggleMemoReview() {
+        if(SettingsStore.memoEpoch(this).isNotBlank()) {
+            AlertDialog.Builder(this).setTitle("Tắt chia sẻ nội dung?")
+                .setMessage("Các bản ghi đang chờ sẽ chỉ gửi số tiền và trường cơ bản. Nội dung đã gửi không tự bị xóa.")
+                .setPositiveButton("Tắt") { _,_ -> SettingsStore.setMemoReview(this,false); WorkerScheduler.enqueuePending(this); refreshStatus() }
+                .setNegativeButton("Hủy",null).show(); return
         }
+        if(!SettingsStore.syncEnabled(this)) { Toast.makeText(this,"Bật đồng bộ cơ bản trước.",Toast.LENGTH_LONG).show(); return }
+        AlertDialog.Builder(this).setTitle("Duyệt nội dung từng giao dịch")
+            .setMessage("Nội dung có thể chứa thông tin riêng tư. Khi bật, bản ghi mới có nội dung sẽ chờ bạn duyệt trong Lịch sử. Chỉ gửi nội dung khi bạn đồng ý từng bản ghi; không gửi tên nguồn. Chỉ duyệt dữ liệu thử nghiệm không nhạy cảm. Các bản ghi SENT cũ không gửi lại.")
+            .setPositiveButton("Bật chế độ duyệt") { _,_ -> SettingsStore.setMemoReview(this,true); refreshStatus() }
+            .setNegativeButton("Hủy",null).show()
     }
+    private fun history() { HistoryDialog.show(this) { refreshStatus() } }
 
     override fun onResume() {
         super.onResume()
@@ -169,6 +178,7 @@ class MainActivity : AppCompatActivity() {
             else -> "Đang bật · Theo dõi ${allowed.size} ứng dụng đã chọn."
         }
         findViewById<Button>(R.id.btnSync).text = if(SettingsStore.syncEnabled(this)) "Tắt đồng bộ Cloudflare" else "Bật đồng bộ Cloudflare (tùy chọn)"
+        findViewById<Button>(R.id.btnMemoReview).text = if(SettingsStore.memoEpoch(this).isNotBlank()) "Tắt duyệt nội dung trước khi gửi" else "Bật duyệt nội dung trước khi gửi"
         btnPause.text = if (paused) "Tiếp tục nhận thông báo" else "Tạm dừng nhận thông báo"
     }
 

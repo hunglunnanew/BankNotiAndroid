@@ -14,7 +14,55 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
-## Bắt đầu nhanh V2.2 (đã build và deploy)
+## Nâng cấp V2.3 – Transaction Content
+
+**Bản mã nguồn V2.3.0 (versionCode 23)**. Chưa build APK V2.3 trên GitHub hoặc triển khai Worker V2.3 thực tế. [Build APK V2.2 trước đó](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công. Worker V2.2 đã được chủ dự án kiểm tra GET/POST thành công; trước khi nâng cấp, POST có description trả 422.
+
+### Nâng cấp từ V2.2
+
+1. Sao lưu dữ liệu cần giữ, kiểm tra đúng repository và Worker do mình quản lý. Không gỡ ứng dụng cũ hoặc xóa D1. APK debug khác chữ ký có thể không cài đè được; không gỡ app nếu chưa xử lý dữ liệu.
+2. Chép các tệp cập nhật V2.3 vào repo. Commit và push. Kiểm tra workflow Build APK, chạy thủ công, tải artifact sau khi thành công.
+3. Cập nhật **repository thực sự liên kết với Cloudflare Worker** (nút Deploy có thể tạo repo riêng). Trong Cloudflare, kiểm tra Worker và binding DB đúng database hiện hữu. Chạy migration `0002_description.sql` một lần thông qua `npm run deploy` từ repo triển khai (lệnh gồm migration D1 và deploy Worker). Không tạo thêm database. Nếu dùng Wrangler CLI, kiểm tra `database_id` chính xác trước khi chạy. Không chạy ALTER TABLE thủ công nếu đã dùng migrations.
+4. Trong Cloudflare Worker → Settings → Variables and Secrets, đổi BANK_API_KEY nếu đã lộ. Không chia sẻ khóa, không commit khóa vào repo. Cập nhật khóa mới trong APK.
+5. Kiểm tra `PRAGMA table_info(transactions);` trong D1 Console: phải thấy cột description. GET bằng BANK_READ_KEY vẫn dùng endpoint cũ. Bản ghi cũ có description null, không bị xóa. Chỉ thử POST dữ liệu giả lập trên D1 thử nghiệm riêng.
+6. Khi cài đè V2.3, dữ liệu cục bộ và lựa chọn nguồn được giữ nếu chữ ký APK tương thích; nhận thông báo và đồng bộ tự tắt khi nâng cấp. Tiếp tục nhận sau khi đọc thông báo về lưu nội dung; chọn lại nguồn nếu cần.
+
+### Sử dụng lịch sử V2.3
+
+- Nhận tiền vào (+), tiền ra (-), tìm nội dung có dấu hoặc không dấu; nhận dạng nhãn `Nội dung:`, `ND:`, `Diễn giải:`, `Ghi chú:`, `Memo:` và `Description:`. Không suy đoán nếu thông báo không có nhãn rõ hoặc có nhiều nội dung mâu thuẫn.
+- Tên ngân hàng/ví lấy từ nhãn ứng dụng, chỉ lưu cục bộ. Nội dung và nguồn được mã hóa trong payload Android Keystore AES-GCM; không lưu thông báo thô. Bộ lọc giới hạn nội dung 120 ký tự và từ chối mẫu nhạy cảm phổ biến, không thể bảo đảm loại bỏ mọi thông tin riêng tư.
+- Mở **Lịch sử trên thiết bị**, nhập từ khóa, chọn loại IN/OUT, khoảng ngày, số tiền tối thiểu/tối đa và nhấn **Áp dụng bộ lọc**. Thống kê tính trên các bản ghi phù hợp trong tối đa 1.000 bản ghi mới nhất; không phải số dư ngân hàng. Chọn một bản ghi để xem chi tiết.
+- Mặc định nội dung không được đồng bộ. Nếu chỉ dùng cục bộ, giữ đồng bộ tắt. Để thử chia sẻ nội dung không nhạy cảm: bật đồng bộ cơ bản, bật **Bật duyệt nội dung trước khi gửi**, rồi dùng dữ liệu giả lập. Bản ghi đang chờ có nội dung được giữ lại để duyệt. Mở lịch sử → chọn bản ghi → **Gửi cả nội dung** → xác nhận, hoặc **Chỉ gửi số tiền**. Nhấn gửi lại nếu cần. Bản ghi đã SENT không cập nhật lại; không bật rồi kỳ vọng nội dung cũ trên D1 xuất hiện. Thay khóa/URL hoặc tắt đồng bộ làm mất hiệu lực duyệt cũ. Tắt chế độ duyệt cho phép gửi trường cơ bản của bản ghi đang chờ; không xóa nội dung đã gửi. Request đang thực thi có thể hoàn tất trước khi tắt.
+- Chỉ thử với dữ liệu giả lập và thiết bị thử nghiệm; chưa có bộ phát thông báo giả lập tích hợp trong APK. Không dùng thông báo làm bằng chứng thanh toán. Không lưu OTP, số tài khoản, số dư hoặc thông báo thô.
+
+### API V2.3
+
+Endpoint chủ dự án: `https://banknoti-lunna.testhungw.workers.dev/api/transactions`. Người dùng khác phải dùng Worker riêng. APK chỉ nhập URL gốc `https://banknoti-lunna.testhungw.workers.dev`, không kèm path. V2.3 POST vẫn nhận payload V2.2 (5 trường), hoặc thêm `description` (tùy chọn, không null, 1–120 ký tự, lọc dữ liệu nhạy cảm). GET trả thêm description (null nếu thiếu). Không gửi tên nguồn. Không để khóa trong URL. Xem mục 7 và [docs/API.md](docs/API.md).
+
+Kiểm thử dữ liệu giả lập: trên database thử nghiệm đã chạy migration, mở PowerShell:
+
+```powershell
+$api = "https://banknoti-lunna.testhungw.workers.dev/api/transactions"
+$secret = Read-Host "BANK_API_KEY" -AsSecureString
+$key = (New-Object System.Net.NetworkCredential("", $secret)).Password
+$body = @{
+    transactionNumber = ([guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N"))
+    amount = 50000
+    currency = "VND"
+    type = "IN"
+    transactionDate = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+    description = "TEST Thanh toan don hang DH001"
+} | ConvertTo-Json
+try {
+    Invoke-RestMethod -Method Post -Uri $api -Headers @{"X-API-Key"=$key} -ContentType "application/json" -Body $body
+} finally { Remove-Variable key,secret -ErrorAction SilentlyContinue }
+```
+
+Dự kiến `created`. GET bằng khóa đọc ở mục 7.2 hoặc trong D1 Console chạy `SELECT amount, direction, description FROM transactions ORDER BY observed_at DESC LIMIT 10;`. HTTP 422 nếu Worker cũ chưa hỗ trợ description hoặc dữ liệu không hợp lệ. HTTP 500 có thể do thiếu migration. Không chạy trên database chứa giao dịch thật.
+
+**Kiểm thử cục bộ V2.3:** Node.js 7/7 nhóm test (SQLite mô phỏng D1); Kotlin CLI 20 trường hợp parser cũ + 2 kiểm tra ID + 9 trường hợp memo và 1 chuẩn hóa dấu. Chưa có Android SDK để build/test UI tại môi trường tạo bản cập nhật; cần GitHub Actions và thiết bị thử nghiệm.
+
+## Bắt đầu nhanh (tham chiếu bản V2.2 đã build)
 
 Bản Android V2.2.0 đã build thành công ngày 15/12/2026, gồm kiểm thử và upload APK. Theo log Cloudflare của chủ dự án, Worker, D1 và migration đã triển khai thành công. Chưa xác minh đồng bộ đầu cuối trên thiết bị thật.
 
@@ -37,7 +85,7 @@ Bản Android V2.2.0 đã build thành công ngày 15/12/2026, gồm kiểm th�
 
 ## Mục lục
 
-- [Bắt đầu nhanh V2.2](#bắt-đầu-nhanh-v22-đã-build-và-deploy)
+- [Nâng cấp V2.3](#nâng-cấp-v23--transaction-content)
 - [Kiểm tra API trực tiếp](#71-kiểm-tra-api-trực-tiếp-trên-trình-duyệt-hoặc-cmd)
 
 1. [Giới thiệu và yêu cầu](#1-giới-thiệu-và-yêu-cầu)
@@ -60,9 +108,9 @@ Bản Android V2.2.0 đã build thành công ngày 15/12/2026, gồm kiểm th�
 | Backend | Cloudflare Workers, D1 |
 | Samsung | Bixby Routines tùy chọn, tùy firmware |
 | Ngân hàng/ví | Danh mục ngân hàng/ví đã cài được nhận diện; parser chỉ nhận mẫu hỗ trợ |
-| Phiên bản | Android V2.2.0 (versionCode 22); backend giữ nguyên |
+| Phiên bản | Android V2.3.0 (versionCode 23); Worker hỗ trợ description sau migration |
 
-Có hai chế độ: lưu cục bộ (không cần Cloudflare) và đồng bộ tùy chọn (cần Worker, D1, hai secret). Chỉ dữ liệu tối thiểu được đồng bộ: số tiền VND, chiều IN/OUT, thời điểm quan sát và mã định danh. Không gửi tên ngân hàng, số tài khoản, số dư, nội dung chuyển khoản hay thông báo thô.
+Có hai chế độ: lưu cục bộ (không cần Cloudflare) và đồng bộ tùy chọn (cần Worker, D1, hai secret). Chỉ dữ liệu tối thiểu được đồng bộ: số tiền VND, chiều IN/OUT, thời điểm quan sát và mã định danh. Không gửi tên ngân hàng, số tài khoản, số dư hay thông báo thô. Nội dung đã lọc chỉ gửi sau khi bật chế độ duyệt và xác nhận từng bản ghi.
 
 ## 2. Tải APK trên GitHub
 
@@ -227,7 +275,7 @@ Trong BankNotiAndroid, các nút chính là:
 | Chọn ngân hàng / ví điện tử của bạn | Chọn nguồn thông báo được phép xử lý |
 | Cấp quyền Notification Access | Mở trang quyền thông báo Android |
 | Tiếp tục nhận thông báo / Tạm dừng nhận thông báo | Điều khiển nhận |
-| Lịch sử trên thiết bị | Xem tối đa 50 bản ghi gần nhất |
+| Lịch sử trên thiết bị | Tìm kiếm, lọc và thống kê tối đa 1000 bản ghi gần nhất |
 | Lưu cấu hình Cloudflare | Lưu URL và khóa ghi |
 | Bật đồng bộ Cloudflare (tùy chọn) | Cho phép gửi bản ghi tối thiểu khi chủ động bật |
 | Gửi lại giao dịch đang chờ | Thử gửi lại hàng đợi khi đủ điều kiện |
@@ -257,7 +305,7 @@ Trên Android 12, tên tính năng thường là Bixby Routines. Không phải f
 | GET `/api/transactions` | Đọc bản ghi, dùng khóa đọc/xóa |
 | DELETE `/api/transactions` | Xóa dữ liệu theo điều kiện xác nhận, dùng khóa đọc/xóa; xem đặc tả |
 
-Chỉ 5 trường được chấp nhận khi ghi: `transactionNumber`, `amount`, `currency`, `type`, `transactionDate`. VND là tiền tệ hiện hỗ trợ. Thời gian là thời điểm quan sát thông báo, không nhất thiết là thời gian thực hiện giao dịch.
+Năm trường bắt buộc khi ghi (V2.3 hỗ trợ thêm description tùy chọn): `transactionNumber`, `amount`, `currency`, `type`, `transactionDate`. VND là tiền tệ hiện hỗ trợ. Thời gian là thời điểm quan sát thông báo, không nhất thiết là thời gian thực hiện giao dịch.
 
 Payload cục bộ và khóa ghi được mã hóa khi lưu bằng Android Keystore; metadata hàng đợi không mã hóa. Không lưu hoặc gửi văn bản thông báo thô. Lọc OTP theo quy tắc không phải bảo đảm tuyệt đối. Tạm dừng hoặc tắt đồng bộ không nhất thiết hủy request đang gửi; xóa trên máy không xóa bản ghi D1. Chỉ dùng dữ liệu giả lập trong quá trình đánh giá hệ thống.
 
@@ -324,7 +372,7 @@ Nếu có dữ liệu giả lập, ví dụ minh họa:
 | Bản ghi chiều vào | `?type=IN&limit=10` |
 | Bản ghi chiều ra | `?type=OUT&limit=10` |
 
-Thay query string ở lệnh GET nếu cần. Response hiện tại có 4 trường như ví dụ, không trả `currency`. Không đưa nội dung giao dịch hoặc khóa thật vào ảnh chụp, log hay GitHub.
+Thay query string ở lệnh GET nếu cần. Response V2.3 thêm `description` (null nếu thiếu) bên cạnh 4 trường như ví dụ, không trả `currency`. Không đưa nội dung giao dịch hoặc khóa thật vào ảnh chụp, log hay GitHub.
 
 ### 7.3. Kiểm thử ghi bản ghi giả lập (POST)
 
@@ -348,7 +396,7 @@ try {
 }
 ```
 
-Kết quả dự kiến: HTTP 201 với `{"messageStatus":"created"}`. Nếu gửi lại đúng ID, HTTP 200 với `duplicate_ignored`. Dùng GET tại mục 7.2 hoặc D1 Dashboard để kiểm tra bản ghi thử. Nếu HTTP 422, kiểm tra đúng 5 trường, ID dạng 64 ký tự hex, amount là số nguyên VND dương (tối đa 10^12), type là IN/OUT và transactionDate là UTC ISO.
+Kết quả dự kiến: HTTP 201 với `{"messageStatus":"created"}`. Nếu gửi lại đúng ID, HTTP 200 với `duplicate_ignored`. Dùng GET tại mục 7.2 hoặc D1 Dashboard để kiểm tra bản ghi thử. Nếu HTTP 422, kiểm tra 5 trường bắt buộc và description tùy chọn, ID dạng 64 ký tự hex, amount là số nguyên VND dương (tối đa 10^12), type là IN/OUT và transactionDate là UTC ISO.
 
 ### 7.4. Dùng Postman cục bộ (tùy chọn)
 
@@ -356,7 +404,7 @@ Kết quả dự kiến: HTTP 201 với `{"messageStatus":"created"}`. Nếu g�
 2. Nhập `https://banknoti-lunna.testhungw.workers.dev/api/transactions` (hoặc endpoint Worker riêng của bạn).
 3. Mở Headers, thêm tên `X-API-Key` và giá trị BANK_READ_KEY của môi trường thử nghiệm. Không lưu/chia sẻ secret trong collection hoặc workspace đồng bộ công khai.
 4. Nhấn Send. HTTP 200 và JSON có trường `data` là kết quả dự kiến khi cấu hình hợp lệ.
-5. Khi thử POST, dùng BANK_API_KEY, header `Content-Type: application/json`, Body → raw → JSON với đúng 5 trường và dữ liệu giả lập như mục 7.3.
+5. Khi thử POST, dùng BANK_API_KEY, header `Content-Type: application/json`, Body → raw → JSON với 5 trường bắt buộc (description tùy chọn trong V2.3) và dữ liệu giả lập như mục 7.3.
 
 ### 7.5. Xóa dữ liệu và quản lý khóa
 
@@ -372,7 +420,7 @@ DELETE `/api/transactions?confirm=delete-all` yêu cầu BANK_READ_KEY và xóa 
 | HTTP 401 | Nếu không gửi khóa thì bình thường; nếu có khóa thì kiểm tra đúng loại secret |
 | HTTP 404 | Kiểm tra đúng Worker URL, path `/api/transactions`; root trả 404 là dự kiến |
 | HTTP 503 | Kiểm tra hai secret runtime khác nhau, đủ dài và binding DB |
-| HTTP 422 | Dữ liệu sai định dạng hoặc không đủ đúng 5 trường |
+| HTTP 422 | Dữ liệu sai định dạng hoặc thiếu trường bắt buộc hoặc description không hợp lệ |
 | HTTP 500 | Kiểm tra Worker logs và cấu trúc database; không log khóa hay dữ liệu nhạy cảm |
 | Failed to find package 'tools' | Workflow main đã bỏ package cũ; chạy workflow mới |
 | Không tìm thấy APK | Kiểm tra trạng thái build, đăng nhập GitHub và thời hạn artifact |
@@ -444,7 +492,7 @@ BankNotiAndroid/
 └── README.md
 ```
 
-**Trạng thái xác minh:** [GitHub Actions Build APK V2.2](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công, gồm unit test và tạo artifact. [REPORT.md](REPORT.md) ghi lại kiểm thử cục bộ ban đầu. Cloudflare Worker, binding DB và migration đã triển khai thành công theo log chủ dự án cung cấp. Chưa xác minh xác thực API bằng secret runtime, đồng bộ đầu cuối trên Samsung A12 thật hoặc tương thích parser với mọi ngân hàng/ví. Không coi APK debug là sản phẩm đã kiểm định bảo mật.
+**Trạng thái xác minh:** [GitHub Actions Build APK V2.2](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công, gồm unit test và tạo artifact. [REPORT.md](REPORT.md) ghi lại kiểm thử cục bộ ban đầu. Cloudflare Worker, binding DB và migration đã triển khai thành công theo log chủ dự án cung cấp. Chủ dự án đã kiểm thử GET/POST V2.2 thành công, nhưng V2.3 chưa được triển khai hoặc build APK trên GitHub. Chưa xác minh đồng bộ đầu cuối trên Samsung A12 hoặc tương thích parser với mọi ngân hàng/ví. Không coi APK debug là sản phẩm đã kiểm định bảo mật.
 
 Maintainer: [hunglunnanew](https://github.com/hunglunnanew). Tham khảo [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api), Nguyễn Duy Khoa, MIT. Giữ [giấy phép gốc](LICENSE-original-MIT.txt). Backend Android tách riêng dự án iOS.
 

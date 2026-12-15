@@ -38,8 +38,8 @@ class BankNotificationListener : NotificationListenerService() {
             ?.filter { it.isNotBlank() }
             ?.let(bodyParts::addAll)
 
-        val body = bodyParts.distinct().joinToString(" ").take(2_000)
-        val appLabel = ""
+        val body = bodyParts.distinct().joinToString("\n").take(2_000)
+        val appLabel = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName,0)).toString() }.getOrDefault("")
 
         val envelope = NotificationEnvelope(
             packageName = sbn.packageName,
@@ -50,13 +50,15 @@ class BankNotificationListener : NotificationListenerService() {
             eventKey = sbn.key
         )
 
-        // Only normalized transaction fields are persisted. Raw notification text is not queued.
+        // Only normalized fields and a filtered memo are encrypted locally. Raw notification is never queued.
         val parsed = TransactionParser.parse(envelope) ?: return
 
         serviceScope.launch {
             runCatching {
                 if (SettingsStore.isPaused(this@BankNotificationListener) || sbn.packageName !in SettingsStore.allowedPackages(this@BankNotificationListener)) return@launch
                 val json = org.json.JSONObject().put("transactionNumber", parsed.transactionNumber).put("amount", parsed.amount).put("type", parsed.type).put("transactionDate", parsed.transactionDate).put("sourcePackage", sbn.packageName)
+                parsed.description?.let { json.put("description",it) }
+                if(appLabel.isNotBlank()) json.put("sourceLabel",appLabel.take(80))
                 val encrypted = SecureStore.encrypt(json.toString())
                 val inserted = BankNotiDatabase.get(this@BankNotificationListener)
                     .queueDao()
