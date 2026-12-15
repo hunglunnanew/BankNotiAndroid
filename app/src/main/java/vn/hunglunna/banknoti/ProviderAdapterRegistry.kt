@@ -1,6 +1,6 @@
 package vn.hunglunna.banknoti
 
-/** Local template families, selected by catalogue labels. Never treats a Ref as a memo. */
+/** Local template families, selected by catalogue labels. Generic Ref fields are not memos; VCB may yield a narrow checkout order token. */
 object ProviderAdapterRegistry {
     data class Adapter(val id:String, val extraMemoLabels:List<String> = emptyList(), val signedField:Boolean=false)
     private val generic=Adapter("generic")

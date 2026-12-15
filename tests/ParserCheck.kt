@@ -57,4 +57,20 @@ fun main(){
  println("PASS: 7 adapter cases + 3 ambiguity/catalogue checks")
  println("PASS: ${memoCases.size} memo cases + accent normalization")
  println("PASS: ${cases.size} parser cases + 2 identity checks")
+
+ val vcb = e.copy(appLabel="VCB Digibank",body="So du TK TEST +50,000 VND. Ref\nTESTPREFIXDHABCDEFGHJK.111111.TEST NAME")
+ val order = "DHABCDEFGHJK"
+ check(TransactionParser.parse(vcb)?.description == order)
+ check(TransactionParser.parse(vcb)?.amount == 50000L)
+ check(TransactionParser.parse(vcb)?.type == "IN")
+ check(TransactionParser.parse(vcb.copy(appLabel="Test"))?.description == null)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body.replace("+50,000","-50,000")))?.description == null)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body.replace("Ref","Other")))?.description == null)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body+" DHJKLMNPQRST"))?.description == null)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body+" Ref: TESTPREFIXDHABCDEFGHJK.111111"))?.description == order)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body+" OTP 123456")) == null)
+ check(VcbRefOrderParser.extract("Ref: TESTPREFIXDHABCDEFGHJKA.111111") == null)
+ check(VcbRefOrderParser.extract("Ref: 123456789.TEST NAME") == null)
+ check(MemoPolicy.safe(order))
+ println("PASS: 12 VCB Ref checks")
 }

@@ -57,6 +57,8 @@ object TransactionParser {
         // Persist only normalized fields and an explicitly labelled, filtered memo.
         val date=Instant.ofEpochMilli(e.postedAt).toString()
         val id=MessageDigest.getInstance("SHA-256").digest("${e.packageName}|${e.eventKey}|${e.postedAt}|$value|$direction".toByteArray()).joinToString(""){"%02x".format(it)}
-        return ParsedTransaction(id,value,direction,date,MemoPolicy.extract(e.body,adapter.extraMemoLabels))
+        val explicitMemo = MemoPolicy.extract(e.body,adapter.extraMemoLabels)
+        val orderCode = if(adapter.id == "vcb" && direction == "IN") VcbRefOrderParser.extract(e.body) else null
+        return ParsedTransaction(id,value,direction,date,explicitMemo ?: orderCode)
     }
 }

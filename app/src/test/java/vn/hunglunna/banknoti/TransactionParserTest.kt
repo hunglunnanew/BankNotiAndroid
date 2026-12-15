@@ -12,4 +12,15 @@ class TransactionParserTest {
  @Test fun referenceIsNotMemo(){assertNull(MemoPolicy.extract("Ref: DEMO"))}
  @Test fun walletMemo(){assertEquals("TEST Order",MemoPolicy.extract("Lời nhắn: TEST Order"))}
  @Test fun providerCatalogue(){assertEquals("tpbank_mobile",FinanceAppCatalog.providerId("TPBank Mobile"));assertNull(FinanceAppCatalog.providerId("Unknown personal name"))}
+
+ @Test fun vcbRefOrder(){
+   val e=NotificationEnvelope("test.synthetic","VCB Digibank","Thong bao VCB","So du TK TEST +50,000 VND. Ref\nTESTPREFIXDHABCDEFGHJK.111111.TEST NAME",1700000000000)
+   val tx=TransactionParser.parse(e)
+   assertEquals(50000L,tx?.amount);assertEquals("IN",tx?.type);assertEquals("DHABCDEFGHJK",tx?.description)
+   assertNull(TransactionParser.parse(e.copy(appLabel="Test"))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=e.body.replace("+50,000","-50,000")))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=e.body+" DHJKLMNPQRST"))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=e.body.replace("Ref","Other")))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=e.body+" OTP 123456")))
+ }
 }
