@@ -19,20 +19,22 @@ class SendTransactionWorker(context:Context,params:WorkerParameters):Worker(cont
             val tx=JSONObject(SecureStore.decrypt(record.encryptedPayload))
             if(tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
             val body=JSONObject().put("transactionNumber",id).put("amount",tx.getLong("amount")).put("type",tx.getString("type")).put("transactionDate",tx.getString("transactionDate")).put("currency","VND")
-            val epoch=SettingsStore.memoEpoch(applicationContext)
-            val memo=tx.optString("description", "")
-            val provider=FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""))
-            if(epoch.isNotBlank() && (MemoPolicy.safe(memo) || provider!=null)) {
-                if(tx.optString("reviewEpoch")!=epoch) { dao.notePending(id,"review_required"); return@runBlocking Result.success() }
-                if(tx.optBoolean("shareMemo",false) && MemoPolicy.safe(memo)) body.put("description",memo)
-                if(tx.optBoolean("shareProvider",false) && provider!=null) body.put("provider",provider)
+            val memo = tx.optString("description", "")
+            val provider = FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""))
+            // Honor explicit per-field refusals saved by older versions.
+            if (tx.optBoolean("shareMemo", true) && MemoPolicy.safe(memo)) body.put("description", memo)
+            if (tx.optBoolean("shareProvider", true) && provider != null) body.put("provider", provider)
+            if (record.enrichOnly && !body.has("description") && !body.has("provider")) {
+                dao.markSent(id)
+                return@runBlocking Result.success()
             }
-            val conn=URI("$url/api/transactions").toURL().openConnection() as HttpsURLConnection
+            val path = if (record.enrichOnly) "/api/transactions/enrich" else "/api/transactions"
+            val conn=URI("$url$path").toURL().openConnection() as HttpsURLConnection
             try {
                 conn.instanceFollowRedirects=false
                 conn.requestMethod="POST"; conn.connectTimeout=15000; conn.readTimeout=15000; conn.doOutput=true
                 conn.setRequestProperty("Content-Type","application/json"); conn.setRequestProperty("X-API-Key",key)
-                if(!SettingsStore.syncEnabled(applicationContext) || SettingsStore.isPaused(applicationContext) || url!=SettingsStore.baseUrl(applicationContext) || key!=SettingsStore.apiKey(applicationContext) || epoch!=SettingsStore.memoEpoch(applicationContext) || tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
+                if(!SettingsStore.syncEnabled(applicationContext) || SettingsStore.isPaused(applicationContext) || url!=SettingsStore.baseUrl(applicationContext) || key!=SettingsStore.apiKey(applicationContext) || tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
                 conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
                 when(val status=conn.responseCode) {
                     200,201 -> { dao.markSent(id); Result.success() }

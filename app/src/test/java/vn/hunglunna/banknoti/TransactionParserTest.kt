@@ -13,14 +13,45 @@ class TransactionParserTest {
  @Test fun walletMemo(){assertEquals("TEST Order",MemoPolicy.extract("Lời nhắn: TEST Order"))}
  @Test fun providerCatalogue(){assertEquals("tpbank_mobile",FinanceAppCatalog.providerId("TPBank Mobile"));assertNull(FinanceAppCatalog.providerId("Unknown personal name"))}
 
- @Test fun vcbRefOrder(){
-   val e=NotificationEnvelope("test.synthetic","VCB Digibank","Thong bao VCB","So du TK TEST +50,000 VND. Ref\nTESTPREFIXDHABCDEFGHJK.111111.TEST NAME",1700000000000)
-   val tx=TransactionParser.parse(e)
-   assertEquals(50000L,tx?.amount);assertEquals("IN",tx?.type);assertEquals("DHABCDEFGHJK",tx?.description)
-   assertNull(TransactionParser.parse(e.copy(appLabel="Test"))?.description)
-   assertNull(TransactionParser.parse(e.copy(body=e.body.replace("+50,000","-50,000")))?.description)
-   assertNull(TransactionParser.parse(e.copy(body=e.body+" DHJKLMNPQRST"))?.description)
-   assertNull(TransactionParser.parse(e.copy(body=e.body.replace("Ref","Other")))?.description)
-   assertNull(TransactionParser.parse(e.copy(body=e.body+" OTP 123456")))
+ private fun vcb(body: String) = NotificationEnvelope("test.synthetic","VCB Digibank","Thông báo VCB",body,1700000000000)
+ @Test fun vcbFullRef() {
+   val prefix = "TK 12345678 (VND) +310,000; "
+   val memo = "VCB.DH1234567890 / Đặng  Hà: thanh toán đợt 2; ĐÃ NHẬN! | OK.\nDòng thứ hai."
+   for (marker in listOf("Ref: ", "REF=", "Ref. ", "Ref\n", "Reference: ")) {
+     val tx = TransactionParser.parse(vcb(prefix + marker + memo + "; Số dư: 987654 VND"))
+     assertEquals(310000L, tx?.amount)
+     assertEquals("IN", tx?.type)
+     assertEquals(memo, tx?.description)
+   }
+   assertEquals(memo, TransactionParser.parse(vcb(prefix.replace('+','-') + "Ref: " + memo))?.description)
+   assertNull(TransactionParser.parse(vcb(prefix + "Ref: " + memo).copy(appLabel="Test"))?.description)
+   assertNull(TransactionParser.parse(vcb(prefix + "Ref: A; Ref: B"))?.description)
+ }
+ @Test fun memoLengthAndBoundaries() {
+   val memo = "ĐH123456789 " + "🌷".repeat(500)
+   assertEquals(512, memo.codePointCount(0,memo.length))
+   assertEquals(memo, MemoPolicy.extract("ND: $memo"))
+   assertNull(MemoPolicy.extract("ND: " + memo + "a"))
+   for (tail in listOf("; SD: 900.000 VND", "|TK 123456789", "\nAccount number: 123456789", " Số dư khả dụng 900.000 VND")) {
+     assertEquals("Mua  2 vở!", VcbRefOrderParser.extract("Ref: Mua  2 vở!$tail"))
+   }
+   assertEquals("Mã ref mua hàng.", VcbRefOrderParser.extract("Ref: Mã ref mua hàng.; Người gửi NGUYEN A"))
+   assertEquals("Đơn DH123456 / đợt 2", VcbRefOrderParser.extract("ND: DH123456; Ref: Đơn DH123456 / đợt 2"))
+   val decomposed = java.text.Normalizer.normalize("Đã nhận – Thanh toán.", java.text.Normalizer.Form.NFD)
+   assertEquals(decomposed, MemoPolicy.extract("Nội dung: $decomposed"))
+ }
+ @Test fun expandedAndPreviewStaySeparate() {
+   val full = vcb("Ref: DH123456 trọn  nội dung")
+   val preview = "TK +310,000 VND; Ref: DH123…"
+   assertEquals("DH123456 trọn  nội dung", TransactionParser.parse(full, listOf(preview))?.description)
+   assertNull(TransactionParser.parse(full.copy(body = "Ref: " + "x".repeat(513)), listOf(preview))?.description)
+   assertNull(TransactionParser.parse(full, listOf(preview + " OTP 123456")))
+   assertNull(TransactionParser.parse(full, listOf(preview + "; Giao dịch thất bại")))
+ }
+ @Test fun credentialsAnywhereBlockTransaction() {
+   for (secret in listOf("OTP 123456", "Mã PIN1234", "Mật khẩu: bank", "SmartOTP 123456", "Mã xác nhận 123456")) {
+     assertNull(TransactionParser.parse(vcb("TK +310,000 VND. Ref: DH123456789; $secret")))
+     assertFalse(MemoPolicy.safe(secret))
+   }
  }
 }

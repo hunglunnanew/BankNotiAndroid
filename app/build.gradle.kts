@@ -12,8 +12,8 @@ android {
         applicationId = "vn.hunglunna.banknoti.v2"
         minSdk = 26
         targetSdk = 32
-        versionCode = 25
-        versionName = "2.5.0"
+        versionCode = 26
+        versionName = "2.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

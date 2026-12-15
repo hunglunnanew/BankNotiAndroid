@@ -102,6 +102,10 @@ def match(order, rows):
         if not order['start'] <= date <= order['expires']: continue
         memo = r.get('description')
         exact = isinstance(memo, str) and bool(re.search(r'(?<![A-Z0-9])'+re.escape(order['code'])+r'(?![A-Z0-9])', memo.upper()))
+        # VCB can attach a routing prefix directly to the checkout token in Ref.
+        if isinstance(memo, str) and r.get('provider') in {'vcb_digibank', 'vietcombank', 'vcb_digibiz'}:
+            codes = set(re.findall(r'DH[A-HJ-NP-Z]{10}(?![A-Z0-9])', memo.upper()))
+            exact = codes == {order['code']}
         candidates[tid] = exact
     n = len(candidates); exact = sum(candidates.values())
     if n == 1 and exact == 1: return 'matched', n

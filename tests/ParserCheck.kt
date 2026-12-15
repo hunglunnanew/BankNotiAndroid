@@ -46,7 +46,7 @@ fun main(){
   Triple("VCB Digibank","Số dư TK +60.000 VND; Ref: DEMO; Nội dung: TEST Hoàn tiền","TEST Hoàn tiền"),
   Triple("MoMo","Bạn đã nhận được 70.000 VND; Lời nhắn: TEST Đơn hàng","TEST Đơn hàng"),
   Triple("Ví giả lập","Giao dịch +80.000 VND; Payment note: TEST Order","TEST Order"),
-  Triple("VCB Digibank","Giao dịch +90.000 VND; Ref: DEMO",null),
+  Triple("VCB Digibank","Giao dịch +90.000 VND; Ref: DEMO","DEMO"),
   Triple("TPBank Mobile","PS: +50.000 VND; ND: so tai khoan 123456789",null),
   Triple("TPBank Mobile","PS: +50.000 VND; ND: TEST A; ND: TEST B",null)
  )
@@ -59,18 +59,15 @@ fun main(){
  println("PASS: ${cases.size} parser cases + 2 identity checks")
 
  val vcb = e.copy(appLabel="VCB Digibank",body="So du TK TEST +50,000 VND. Ref\nTESTPREFIXDHABCDEFGHJK.111111.TEST NAME")
- val order = "DHABCDEFGHJK"
- check(TransactionParser.parse(vcb)?.description == order)
+ val reference = "TESTPREFIXDHABCDEFGHJK.111111.TEST NAME"
+ check(TransactionParser.parse(vcb)?.description == reference)
  check(TransactionParser.parse(vcb)?.amount == 50000L)
  check(TransactionParser.parse(vcb)?.type == "IN")
  check(TransactionParser.parse(vcb.copy(appLabel="Test"))?.description == null)
- check(TransactionParser.parse(vcb.copy(body=vcb.body.replace("+50,000","-50,000")))?.description == null)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body.replace("+50,000","-50,000")))?.description == reference)
  check(TransactionParser.parse(vcb.copy(body=vcb.body.replace("Ref","Other")))?.description == null)
- check(TransactionParser.parse(vcb.copy(body=vcb.body+" DHJKLMNPQRST"))?.description == null)
- check(TransactionParser.parse(vcb.copy(body=vcb.body+" Ref: TESTPREFIXDHABCDEFGHJK.111111"))?.description == order)
+ check(TransactionParser.parse(vcb.copy(body=vcb.body+" DHJKLMNPQRST"))?.description == "$reference DHJKLMNPQRST")
+ check(TransactionParser.parse(vcb.copy(body=vcb.body+" Ref: autre"))?.description == null)
  check(TransactionParser.parse(vcb.copy(body=vcb.body+" OTP 123456")) == null)
- check(VcbRefOrderParser.extract("Ref: TESTPREFIXDHABCDEFGHJKA.111111") == null)
- check(VcbRefOrderParser.extract("Ref: 123456789.TEST NAME") == null)
- check(MemoPolicy.safe(order))
- println("PASS: 12 VCB Ref checks")
+ println("PASS: VCB full Ref and provider boundaries")
 }

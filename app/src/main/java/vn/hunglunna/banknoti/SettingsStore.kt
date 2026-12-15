@@ -28,6 +28,10 @@ object SettingsStore {
             prefs.edit().putBoolean(KEY_PAUSED,true).putBoolean("sync_enabled",false)
                 .remove("memo_review_epoch").putBoolean("setup_v24_initialized",true).apply()
         }
+        if (!prefs.getBoolean("sync_v251_initialized", false)) {
+            prefs.edit().putBoolean("sync_enabled", false).remove("memo_review_epoch")
+                .putBoolean("sync_v251_initialized", true).apply()
+        }
         return prefs
     }
 
@@ -65,15 +69,7 @@ object SettingsStore {
 
     fun syncEnabled(context: Context): Boolean = prefs(context).getBoolean("sync_enabled", false)
     fun setSyncEnabled(context: Context, enabled: Boolean) {
-        val editor=prefs(context).edit().putBoolean("sync_enabled",enabled)
-        if(!enabled) editor.remove("memo_review_epoch")
-        editor.apply()
-    }
-    fun memoEpoch(context:Context):String = prefs(context).getString("memo_review_epoch", "") ?: ""
-    fun setMemoReview(context:Context, enabled:Boolean) {
-        val editor=prefs(context).edit()
-        if(enabled) editor.putString("memo_review_epoch",java.util.UUID.randomUUID().toString()) else editor.remove("memo_review_epoch")
-        editor.apply()
+        prefs(context).edit().putBoolean("sync_enabled", enabled).apply()
     }
     fun setPaused(context: Context, paused: Boolean) {
         prefs(context).edit().putBoolean(KEY_PAUSED, paused).apply()

@@ -1,20 +1,29 @@
-# API V2.4
+# API V2.5.1
 
-Nhật ký thử nghiệm từ thông báo, không phải API ngân hàng chính thức hay chứng từ thanh toán. Chỉ thử với dữ liệu giả lập trên Worker/D1 do mình quản lý.
+Ứng dụng gửi JSON tới Worker đã cấu hình sau khi người dùng đồng ý đồng bộ. Mỗi yêu cầu dùng header `X-API-Key`.
 
-- POST `/api/transactions`: header `X-API-Key` với `BANK_API_KEY`. 5 trường bắt buộc: transactionNumber (64 hex), amount (số nguyên VND dương, tối đa 10^12), currency (`VND`), type (`IN`/`OUT`), transactionDate (ISO UTC). Tùy chọn `description` (1–120 ký tự, lọc dữ liệu nhạy cảm) và `provider` (ID nhãn có trong danh mục; không phải package hay văn bản tự do). Không nhận rawText, sourceLabel, số tài khoản hay khóa xác thực. Hai trường tùy chọn không nhận null khi POST. App chỉ gửi các trường này khi duyệt riêng từng bản ghi.
-- GET `/api/transactions`: `BANK_READ_KEY`, có `limit` (1–200) và `type`. Trả trường cũ cùng description/provider (null nếu thiếu), currency VND.
-- GET `/api/health`: `BANK_API_KEY`, xác minh quyền ghi và truy vấn schema D1, không tạo bản ghi. Response 200 `{"status":"ok","schema":24}`. Không gửi giao dịch qua endpoint này.
-- DELETE `/api/transactions?confirm=delete-all`: khóa đọc/xóa, thao tác không thể hoàn tác từ app; không dùng trên dữ liệu cần giữ.
+| Endpoint | Khóa | Kết quả |
+|---|---|---|
+| POST `/api/transactions` | `BANK_API_KEY` | HTTP 201 với `created` khi tạo mới. Khi trùng mã, trả 200 với `enriched` nếu đã điền trường thiếu hoặc `duplicate_ignored` nếu dữ liệu giữ nguyên. |
+| POST `/api/transactions/enrich` | `BANK_API_KEY` | Điền trường thiếu cho giao dịch đã gửi từ phiên bản cũ. Nếu D1 đã xóa giao dịch thì yêu cầu được bỏ qua. |
+| GET `/api/transactions` | `BANK_READ_KEY` | Danh sách hỗ trợ `limit` từ 1 đến 200 và bộ lọc `type`. Trường tùy chọn trả về `null` nếu còn trống. |
+| GET `/api/health` | `BANK_API_KEY` | Kiểm tra schema và migration. Khi sẵn sàng trả về `{"status":"ok","schema":251}`. |
+| DELETE `/api/transactions?confirm=delete-all` | `BANK_READ_KEY` | Xóa toàn bộ giao dịch trên D1. |
 
-Mã HTTP: 201 mới, 200 thành công/trùng, 401 sai khóa, 422 dữ liệu không hợp lệ, 503 thiếu cấu hình, 500 lỗi xử lý/schema. Không gửi khóa trong URL, log, ảnh hay GitHub. Duplicate POST không cập nhật dữ liệu cũ.
+Hai endpoint POST nhận cùng một cấu trúc. Năm trường bắt buộc gồm `transactionNumber` (64 chữ số hex viết thường), `amount` (số nguyên dương đến 10¹²), `currency` (`VND`), `type` (`IN` hoặc `OUT`) và `transactionDate` (ISO UTC). API nhận thêm `description` dài 1–512 điểm mã Unicode và `provider` thuộc danh mục ngân hàng/ví. Bỏ qua trường tùy chọn khi thiếu. Giá trị `null` cho trường tùy chọn, trường lạ và nội dung bị bộ lọc riêng tư chặn đều trả HTTP 422. Thân yêu cầu tối đa 8 KiB.
 
-Migration 0002_description.sql và 0003_provider.sql thêm cột nullable, giữ nguyên bản ghi cũ. Dùng lệnh deploy từ thư mục gốc sau khi xác nhận đúng database. Không dùng SQL ALTER thủ công cùng với migration. Payload V2.2/V2.3 vẫn hợp lệ sau nâng cấp.
+Khi bổ sung dữ liệu, Worker đối chiếu mã giao dịch, số tiền, chiều và thời điểm. Một lần gửi lại chỉ điền `description` hoặc `provider` còn trống. Migration `0004_full_description.sql` mở rộng giới hạn D1 và giữ dữ liệu hiện có. Để áp dụng trên Worker do bạn quản lý, kiểm tra binding `DB` rồi chạy `npm run deploy` từ thư mục gốc.
 
-Ví dụ JSON giả lập (không phải giao dịch thực):
+Ví dụ giao dịch giả lập sau khi ứng dụng tách trường chuyển khoản của VCB
 
 ```json
-{"transactionNumber":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","amount":50000,"currency":"VND","type":"IN","transactionDate":"2026-12-15T00:00:00Z","description":"TEST Thanh toán DH001","provider":"tpbank_mobile"}
+{
+  "transactionNumber": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "amount": 310000,
+  "currency": "VND",
+  "type": "IN",
+  "transactionDate": "2026-12-15T00:00:00Z",
+  "provider": "vcb_digibank",
+  "description": "DH12345678 – Đặng  Hà, đợt 2!"
+}
 ```
-
-Đọc bằng khóa đọc, không dùng khóa ghi để đọc danh sách. Không đưa khóa thật vào code.

@@ -23,19 +23,25 @@ object TransactionParser {
         if (s.contains('.') && s.contains(',')) return null
         return s.filter(Char::isDigit).toLongOrNull()?.takeIf { it in 1..1_000_000_000_000L }
     }
+    fun sensitiveNotification(text: String) = sensitive.containsMatchIn(fold(text)) || MemoPolicy.hasCredential(text)
+
     /** Safe diagnostic code only. No original text, identifiers or credentials in diagnostics. */
     fun diagnose(e:NotificationEnvelope):String {
         val text=fold(listOf(e.title,e.body).distinct().joinToString(" "))
         if(text.isBlank())return "EMPTY"
-        if(sensitive.containsMatchIn(text))return "SENSITIVE_BLOCKED"
-        if(negative.containsMatchIn(text))return "NOT_CONFIRMED"
+        if(sensitiveNotification(text))return "SENSITIVE_BLOCKED"
+        if (negative.containsMatchIn(text)) return "NOT_CONFIRMED"
         val tx=parse(e) ?: return "AMOUNT_OR_DIRECTION_UNKNOWN"
         return if(tx.description==null) "MEMO_MISSING_OR_UNSAFE" else "PARSED"
     }
-    fun parse(e:NotificationEnvelope):ParsedTransaction? {
-        val adapter=ProviderAdapterRegistry.select(e.appLabel)
-        val text=fold(listOf(e.title,e.body).distinct().joinToString(" "))
-        if (text.isBlank() || sensitive.containsMatchIn(text) || negative.containsMatchIn(text)) return null
+    fun parse(e: NotificationEnvelope, alternateBodies: List<String> = emptyList()): ParsedTransaction? {
+        val adapter = ProviderAdapterRegistry.select(e.appLabel)
+        val bodies = (listOf(e.body) + alternateBodies).filter { it.isNotBlank() }.distinct()
+        val raw = (listOf(e.title) + bodies).joinToString("\n")
+        if (sensitiveNotification(raw) || negative.containsMatchIn(fold(raw))) return null
+        val fields = bodies.map { MemoPolicy.fields(it, adapter.extraMemoLabels, adapter.id == "vcb") }
+        val text = fold(e.title + " " + fields.joinToString(" ") { it.transactionText })
+        val memo = fields.firstOrNull { it.hasMemoField }?.description
         val incoming=inbound.containsMatchIn(text); val outgoing=outbound.containsMatchIn(text)
         if(incoming && outgoing) return null
         val candidates=mutableSetOf<Pair<Long,String>>()
@@ -57,8 +63,6 @@ object TransactionParser {
         // Persist only normalized fields and an explicitly labelled, filtered memo.
         val date=Instant.ofEpochMilli(e.postedAt).toString()
         val id=MessageDigest.getInstance("SHA-256").digest("${e.packageName}|${e.eventKey}|${e.postedAt}|$value|$direction".toByteArray()).joinToString(""){"%02x".format(it)}
-        val explicitMemo = MemoPolicy.extract(e.body,adapter.extraMemoLabels)
-        val orderCode = if(adapter.id == "vcb" && direction == "IN") VcbRefOrderParser.extract(e.body) else null
-        return ParsedTransaction(id,value,direction,date,explicitMemo ?: orderCode)
+        return ParsedTransaction(id,value,direction,date,memo)
     }
 }

@@ -9,7 +9,7 @@ object ParserTestLab {
     fun show(activity:MainActivity) {
         val samples=listOf(
             Triple("TPBank Mobile","Biến động số dư","PS: +50.000 VND\nND: TEST Thanh toán DH001\nSD khả dụng: 300.000 VND"),
-            Triple("VCB Digibank","Thông báo","Số dư TK +60.000 VND; Ref: DEMO; Nội dung: TEST Hoàn tiền"),
+            Triple("VCB Digibank","Thông báo","Số dư TK +60.000 VND; Ref: DH12345678 – Hoàn tiền đợt 2; Số dư: 900.000 VND"),
             Triple("MoMo","Thông báo","Bạn đã nhận được 70.000 VND; Lời nhắn: TEST Đơn hàng"),
             Triple("Ví giả lập","Thông báo","Giao dịch +80.000 VND; Payment note: TEST Order"),
             Triple("Ví giả lập","Thông báo","Giao dịch +90.000 VND; Ref: DEMO")
@@ -31,7 +31,7 @@ object ParserTestLab {
         }
         run.setOnClickListener {
             val label=source.text.toString().take(80)
-            val envelope=NotificationEnvelope("test.synthetic",label,title.text.toString().take(300),body.text.toString().take(2000),1700000000000L,"synthetic")
+            val envelope=NotificationEnvelope("test.synthetic",label,title.text.toString(),body.text.toString(),1700000000000L,"synthetic")
             val tx=TransactionParser.parse(envelope)
             val diagnostic=TransactionParser.diagnose(envelope)
             val family=ProviderAdapterRegistry.select(label).id

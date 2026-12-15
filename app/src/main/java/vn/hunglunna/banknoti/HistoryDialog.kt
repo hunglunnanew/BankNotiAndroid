@@ -19,20 +19,17 @@ object HistoryDialog {
         val type get()=tx.getString("type")
         val memo get()=tx.optString("description","")
         val source get()=tx.optString("sourceLabel",tx.optString("sourcePackage","Không rõ"))
-        val provider get()=FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""))
         fun status(activity:MainActivity):String {
             if(row.status=="SENT") return "SENT"
             if(row.status=="FAILED") return "FAILED: ${row.lastError ?: "unknown"}"
             if(!SettingsStore.syncEnabled(activity)) return "PENDING: đồng bộ tắt"
             if(SettingsStore.isPaused(activity)) return "PENDING: tạm dừng"
             if(tx.optString("sourcePackage") !in SettingsStore.allowedPackages(activity)) return "PENDING: nguồn chưa chọn"
-            val epoch=SettingsStore.memoEpoch(activity)
-            if(epoch.isNotBlank()&&(MemoPolicy.safe(memo)||provider!=null)&&tx.optString("reviewEpoch")!=epoch) return "PENDING: chờ duyệt"
             return "PENDING: ${row.lastError?.takeUnless{it=="review_required"} ?: "chờ mạng / WorkManager"}"
         }
         val date get()=Instant.parse(tx.getString("transactionDate")).atZone(ZoneId.systemDefault()).toLocalDate()
     }
-    fun show(activity:MainActivity,onChange:()->Unit) {
+    fun show(activity:MainActivity) {
         val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
         val zone=ZoneId.systemDefault()
         val fmt=NumberFormat.getIntegerInstance(Locale("vi","VN"))
@@ -72,18 +69,8 @@ object HistoryDialog {
         fromBtn.setOnClickListener { datePicker(true) };toBtn.setOnClickListener { datePicker(false) };filter.setOnClickListener { render() };reset.setOnClickListener { from=null;to=null;fromBtn.text="Từ ngày";toBtn.text="Đến ngày";search.text.clear();min.text.clear();max.text.clear();direction.setSelection(0);render() }
         list.setOnItemClickListener { _,_,position,_ ->
             val e=shown.getOrNull(position)?:return@setOnItemClickListener
-            val epoch=SettingsStore.memoEpoch(activity)
-            val builder=AlertDialog.Builder(activity).setTitle(e.source).setMessage("${if(e.type=="IN") "+" else "-"}${money(e.amount)}\n${e.tx.getString("transactionDate")}\nNội dung: ${e.memo.ifBlank{"Không có"}}\nTrạng thái: ${e.status(activity)}")
-            if(epoch.isNotBlank()&&e.row.status!="SENT"&&(MemoPolicy.safe(e.memo)||e.provider!=null)) {
-                fun review(share:Boolean) { scope.launch {
-                    if(SettingsStore.memoEpoch(activity)!=epoch) { Toast.makeText(activity,"Cấu hình đã đổi; mở lại lịch sử.",Toast.LENGTH_SHORT).show();return@launch }
-                    val changed=withContext(Dispatchers.IO) { val tx=JSONObject(e.tx.toString()).put("reviewEpoch",epoch).put("shareMemo",share && MemoPolicy.safe(e.memo)).put("shareProvider",share && e.provider!=null); BankNotiDatabase.get(activity).queueDao().saveReview(e.row.transactionId,SecureStore.encrypt(tx.toString())) }
-                    if(changed>0) WorkerScheduler.enqueue(activity,e.row.transactionId)
-                    Toast.makeText(activity,if(changed>0) "Đã lưu lựa chọn. Gửi khi đồng bộ đang bật." else "Bản ghi không còn chờ gửi.",Toast.LENGTH_LONG).show();load();onChange()
-                } }
-                builder.setPositiveButton("Duyệt nội dung / nguồn") { _,_-> AlertDialog.Builder(activity).setTitle("Xác nhận gửi trường tùy chọn") .setMessage("Chỉ gửi dữ liệu giả lập không nhạy cảm.\nNội dung: ${e.memo.ifBlank{"Không có"}}\nMã nguồn: ${e.provider?:"Không có"}").setPositiveButton("Xác nhận") { _,_->review(true) }.setNegativeButton("Hủy",null).show() }.setNeutralButton("Chỉ gửi số tiền") { _,_->review(false) }.setNegativeButton("Đóng",null)
-            } else builder.setPositiveButton("Đóng",null)
-            builder.show()
+            AlertDialog.Builder(activity).setTitle(e.source).setMessage("${if(e.type=="IN") "+" else "-"}${money(e.amount)}\n${e.tx.getString("transactionDate")}\nNội dung: ${e.memo.ifBlank{"Không có"}}\nTrạng thái: ${e.status(activity)}")
+                .setPositiveButton("Đóng",null).show()
         }
         val dialog=AlertDialog.Builder(activity).setTitle("Lịch sử giao dịch").setView(scroll).setPositiveButton("Đóng",null).create()
         dialog.setOnDismissListener { scope.cancel() };dialog.show();load()

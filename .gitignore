@@ -13,6 +13,7 @@ local.properties
 *.key
 # Build output
 .gradle/
+.kotlin/
 .idea/
 **/build/
 node_modules/

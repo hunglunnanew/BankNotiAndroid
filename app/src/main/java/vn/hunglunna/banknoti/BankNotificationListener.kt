@@ -27,31 +27,24 @@ class BankNotificationListener : NotificationListenerService() {
 
         val extras = notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val bodyParts = mutableListOf<String>()
-
-        extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?.takeIf { it.isNotBlank() }?.let(bodyParts::add)
-        extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-            ?.takeIf { it.isNotBlank() }?.let(bodyParts::add)
-        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-            ?.map { it.toString() }
-            ?.filter { it.isNotBlank() }
-            ?.let(bodyParts::addAll)
-
-        val body = bodyParts.distinct().joinToString("\n").take(2_000)
+        val expanded = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n").orEmpty()
+        val preview = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        // Android often supplies a shortened preview alongside the full text.
+        val variants = listOf(expanded, lines, preview).filter { it.isNotBlank() }.distinct()
         val appLabel = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName,0)).toString() }.getOrDefault("")
 
         val envelope = NotificationEnvelope(
             packageName = sbn.packageName,
             appLabel = appLabel,
-            title = title.take(300),
-            body = body,
+            title = title,
+            body = variants.firstOrNull().orEmpty(),
             postedAt = sbn.postTime,
             eventKey = sbn.key
         )
 
         // Only normalized fields and a filtered memo are encrypted locally. Raw notification is never queued.
-        val parsed = TransactionParser.parse(envelope) ?: return
+        val parsed = TransactionParser.parse(envelope, variants.drop(1)) ?: return
 
         serviceScope.launch {
             runCatching {

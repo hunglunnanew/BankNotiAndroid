@@ -14,9 +14,19 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
-## V2.4 — Universal Parser & Smart Sync
+## V2.5.1 — Nội dung chuyển khoản đầy đủ
 
-Bản cập nhật mã nguồn V2.4.0 (versionCode 24). Xem [hướng dẫn V2.4](V2.4-UPDATE.md) và [API V2.4](docs/API.md) trước khi dùng các mục V2.3 lịch sử bên dưới. V2.4 thêm adapter theo nhóm nguồn, Parser Test Lab cục bộ, health check không ghi, provider tùy chọn và trạng thái đồng bộ có lý do. Chỉ gửi nội dung / nguồn khi người dùng duyệt từng bản ghi; giữ nút kiểm soát trong Cài đặt quyền riêng tư. Thiết lập URL và khóa một lần, xác nhận đồng bộ rõ ràng. Không bảo đảm đọc mọi định dạng thông báo. V2.4 chưa build APK hoặc deploy thực tế.
+VCB Digibank đọc nội dung sau `Ref` cho cả tiền vào và tiền ra. Ứng dụng giữ dấu tiếng Việt, chữ hoa/thường, dấu câu và khoảng trắng trong nội dung. Ví dụ, với `Ref: DH12345678 – Đặng  Hà, đợt 2!; Số dư: 900.000 VND`, trường `description` là `DH12345678 – Đặng  Hà, đợt 2!`. Giới hạn là 512 ký tự Unicode. Nếu nội dung quá dài, mơ hồ hoặc bị bộ lọc riêng tư từ chối, giao dịch hợp lệ vẫn có thể đồng bộ các trường còn lại.
+
+1. Triển khai Worker V2.5.1 cùng migration `0004_full_description.sql` lên D1 hiện có trước khi bật đồng bộ từ APK mới. Lệnh triển khai ở thư mục gốc là `npm run deploy`.
+2. Trong ứng dụng, chọn nguồn rồi mở **Lưu cấu hình / thiết lập** hoặc **Cài đặt quyền riêng tư → Bật đồng bộ Cloudflare**. Kiểm tra địa chỉ Worker và chọn **Đồng ý đồng bộ**. Khi nâng cấp từ bản cũ, ứng dụng yêu cầu xác nhận lại một lần.
+3. Giao dịch mới và đang chờ sẽ tự gửi nội dung đã lọc cùng mã ngân hàng hoặc ví có trong danh mục. Với bản ghi đã gửi, ứng dụng dùng dữ liệu còn lưu trên máy để điền trường trống trên D1. Lựa chọn từ chối chia sẻ đã lưu cho từng giao dịch cũ vẫn có hiệu lực. Phần thông báo mà bản cũ đã bỏ qua không thể khôi phục.
+
+Xem hợp đồng API và ví dụ payload trong [đặc tả V2.5.1](docs/API.md).
+
+## Lịch sử V2.4 — Universal Parser & Smart Sync
+
+Bản cập nhật mã nguồn V2.4.0 (versionCode 24). Xem [hướng dẫn V2.4](V2.4-UPDATE.md) trước khi dùng các mục V2.3 lịch sử bên dưới. V2.4 thêm adapter theo nhóm nguồn, Parser Test Lab cục bộ, health check không ghi, provider tùy chọn và trạng thái đồng bộ có lý do. Chỉ gửi nội dung / nguồn khi người dùng duyệt từng bản ghi; giữ nút kiểm soát trong Cài đặt quyền riêng tư. Thiết lập URL và khóa một lần, xác nhận đồng bộ rõ ràng. Không bảo đảm đọc mọi định dạng thông báo. V2.4 chưa build APK hoặc deploy thực tế.
 
 - URL gốc của chủ dự án: `https://banknoti-lunna.testhungw.workers.dev`.
 - API giao dịch: `https://banknoti-lunna.testhungw.workers.dev/api/transactions`.
@@ -315,7 +325,7 @@ Trên Android 12, tên tính năng thường là Bixby Routines. Không phải f
 | GET `/api/transactions` | Đọc bản ghi, dùng khóa đọc/xóa |
 | DELETE `/api/transactions` | Xóa dữ liệu theo điều kiện xác nhận, dùng khóa đọc/xóa; xem đặc tả |
 
-Năm trường bắt buộc khi ghi (V2.3 hỗ trợ thêm description tùy chọn): `transactionNumber`, `amount`, `currency`, `type`, `transactionDate`. VND là tiền tệ hiện hỗ trợ. Thời gian là thời điểm quan sát thông báo, không nhất thiết là thời gian thực hiện giao dịch.
+V2.5.1 hỗ trợ thêm `description` và `provider`. Năm trường bắt buộc khi ghi gồm `transactionNumber`, `amount`, `currency`, `type`, `transactionDate`. VND là tiền tệ hiện hỗ trợ. Thời gian là thời điểm quan sát thông báo, không nhất thiết là thời gian thực hiện giao dịch.
 
 Payload cục bộ và khóa ghi được mã hóa khi lưu bằng Android Keystore; metadata hàng đợi không mã hóa. Không lưu hoặc gửi văn bản thông báo thô. Lọc OTP theo quy tắc không phải bảo đảm tuyệt đối. Tạm dừng hoặc tắt đồng bộ không nhất thiết hủy request đang gửi; xóa trên máy không xóa bản ghi D1. Chỉ dùng dữ liệu giả lập trong quá trình đánh giá hệ thống.
 
