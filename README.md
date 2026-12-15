@@ -14,7 +14,31 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
+## Bắt đầu nhanh V2.2 (đã build và deploy)
+
+Bản Android V2.2.0 đã build thành công ngày 15/12/2026, gồm kiểm thử và upload APK. Theo log Cloudflare của chủ dự án, Worker, D1 và migration đã triển khai thành công. Chưa xác minh đồng bộ đầu cuối trên thiết bị thật.
+
+**[Tải APK V2.2 đã build](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103)** → Artifacts → BankNotiAndroid-debug → giải nén lấy `app-debug.apk`. Artifact được lưu đến 14/01/2027 theo thông tin GitHub; sau đó chạy lại workflow nếu cần.
+
+| Mục đích | URL |
+|---|---|
+| Worker URL nhập vào Android | `https://banknoti-lunna.testhungw.workers.dev` |
+| Endpoint API giao dịch | `https://banknoti-lunna.testhungw.workers.dev/api/transactions` |
+
+Đây là Worker của chủ dự án, không phải dịch vụ công cộng. Người dùng khác tự triển khai Worker và D1 riêng, thay URL theo bản triển khai của mình. Không yêu cầu hoặc chia sẻ secret của chủ dự án.
+
+### Cài APK và cấu hình lần đầu
+
+1. Giải nén artifact và kiểm tra nguồn APK. Cài trên thiết bị thử nghiệm; nếu dùng ADB, kết nối thiết bị, chạy `adb devices`, sau đó `adb install -r app-debug.apk` tại thư mục chứa APK. Không gỡ bản cũ khi chưa xử lý dữ liệu cần giữ; chữ ký debug giữa các runner có thể khác nhau.
+2. Mở BankNotiAndroid. V2.2 có logo riêng, dashboard, danh sách ngân hàng/ví đã cài được nhận diện và ô tìm kiếm. Danh mục không đảm bảo nhận diện mọi nhà cung cấp.
+3. Nếu chỉ dùng chế độ cục bộ, không cần cấu hình Cloudflare. Nếu kiểm thử đồng bộ, tại mục Cloudflare Worker nhập URL gốc ở bảng trên, **không thêm `/api/transactions`**. App tự thêm đường dẫn này.
+4. Tại ô `BANK_API_KEY`, nhập khóa ghi đã tạo ở mục 3 và đã cấu hình trên Worker do mình quản lý. Không nhập `BANK_READ_KEY` vào Android. Nhấn **Lưu cấu hình Cloudflare**.
+5. Giữ đồng bộ tắt cho đến khi xác minh bộ lọc, quyền truy cập và dữ liệu giả lập. Mục 6 hướng dẫn các chức năng trong app; mục 7 hướng dẫn kiểm tra API trực tiếp mà không cần thông báo ngân hàng thật.
+
 ## Mục lục
+
+- [Bắt đầu nhanh V2.2](#bắt-đầu-nhanh-v22-đã-build-và-deploy)
+- [Kiểm tra API trực tiếp](#71-kiểm-tra-api-trực-tiếp-trên-trình-duyệt-hoặc-cmd)
 
 1. [Giới thiệu và yêu cầu](#1-giới-thiệu-và-yêu-cầu)
 2. [Tải APK trên GitHub](#2-tải-apk-trên-github)
@@ -35,8 +59,8 @@
 | Android client | Kotlin, Room, WorkManager, Android Keystore |
 | Backend | Cloudflare Workers, D1 |
 | Samsung | Bixby Routines tùy chọn, tùy firmware |
-| Ngân hàng/ví | Có thể chọn nguồn đã cài; parser chỉ nhận mẫu hỗ trợ |
-| Phiên bản | Repository V2.1.0; APK versionName 2.0.0 |
+| Ngân hàng/ví | Danh mục ngân hàng/ví đã cài được nhận diện; parser chỉ nhận mẫu hỗ trợ |
+| Phiên bản | Android V2.2.0 (versionCode 22); backend giữ nguyên |
 
 Có hai chế độ: lưu cục bộ (không cần Cloudflare) và đồng bộ tùy chọn (cần Worker, D1, hai secret). Chỉ dữ liệu tối thiểu được đồng bộ: số tiền VND, chiều IN/OUT, thời điểm quan sát và mã định danh. Không gửi tên ngân hàng, số tài khoản, số dư, nội dung chuyển khoản hay thông báo thô.
 
@@ -44,7 +68,7 @@ Có hai chế độ: lưu cục bộ (không cần Cloudflare) và đồng bộ 
 
 1. Đăng nhập GitHub.
 2. Mở [Actions → Build APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml).
-3. Chọn lượt chạy có dấu tích xanh. [Build #4](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49458395634) đã thành công ngày 15/12/2026.
+3. Chọn lượt chạy có dấu tích xanh. [Build V2.2](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công ngày 15/12/2026.
 4. Trong trang chi tiết, kéo đến **Artifacts** và tải `BankNotiAndroid-debug`.
 5. Giải nén ZIP để lấy `app-debug.apk`.
 6. APK debug chỉ dùng để thử nghiệm. Kiểm tra nguồn và kết quả build trước khi cài trên thiết bị kiểm thử.
@@ -157,7 +181,7 @@ Không cần nhập lệnh build Android ở đây. Cloudflare chỉ triển kha
 1. Mở Cloudflare Dashboard → **Workers & Pages**.
 2. Chọn Worker vừa tạo (ví dụ `banknoti-lunna` hoặc tên bạn đã đặt).
 3. Trong Overview hoặc Domains & Routes, tìm URL `workers.dev` của Worker.
-4. Sao chép URL HTTPS gốc, ví dụ minh họa `https://banknoti-lunna.example-subdomain.workers.dev`. Thay bằng địa chỉ thực tế được cấp; không dùng nguyên địa chỉ minh họa.
+4. Sao chép URL HTTPS gốc. Bản triển khai của chủ dự án: `https://banknoti-lunna.testhungw.workers.dev`. Người dùng khác thay bằng Worker riêng.
 
 Worker chỉ phục vụ `/api/transactions`; mở URL gốc bằng trình duyệt có thể thấy `404` và điều đó không tự nó chứng minh deployment bị lỗi.
 
@@ -182,10 +206,10 @@ PRAGMA table_info(transactions);
 
 ### 5.4. Kiểm tra xác thực không cần dùng khóa thật
 
-Mở PowerShell hoặc CMD, thay URL ví dụ bằng URL Worker của bạn:
+Mở PowerShell hoặc CMD. Ví dụ dưới đây dùng Worker của chủ dự án; thay bằng Worker riêng nếu bạn triển khai bản khác:
 
 ```text
-curl.exe -i "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/transactions"
+curl.exe -i "https://banknoti-lunna.testhungw.workers.dev/api/transactions"
 ```
 
 Với cấu hình secret hợp lệ và không có lớp xác thực bổ sung, kết quả mong đợi là HTTP `401` cùng `{"error":"unauthorized"}` vì request chưa có khóa. Nếu `503`, kiểm tra secret runtime; nếu `404`, kiểm tra URL và đường dẫn. Thử nghiệm này chỉ kiểm tra đường dẫn/xác thực, không chứng minh D1 hoặc đồng bộ Android đã hoạt động. Không gửi khóa vào công cụ kiểm thử công cộng.
@@ -236,6 +260,107 @@ Trên Android 12, tên tính năng thường là Bixby Routines. Không phải f
 Chỉ 5 trường được chấp nhận khi ghi: `transactionNumber`, `amount`, `currency`, `type`, `transactionDate`. VND là tiền tệ hiện hỗ trợ. Thời gian là thời điểm quan sát thông báo, không nhất thiết là thời gian thực hiện giao dịch.
 
 Payload cục bộ và khóa ghi được mã hóa khi lưu bằng Android Keystore; metadata hàng đợi không mã hóa. Không lưu hoặc gửi văn bản thông báo thô. Lọc OTP theo quy tắc không phải bảo đảm tuyệt đối. Tạm dừng hoặc tắt đồng bộ không nhất thiết hủy request đang gửi; xóa trên máy không xóa bản ghi D1. Chỉ dùng dữ liệu giả lập trong quá trình đánh giá hệ thống.
+
+### 7.1. Kiểm tra API trực tiếp trên trình duyệt hoặc CMD
+
+Endpoint bản triển khai của chủ dự án:
+
+```text
+https://banknoti-lunna.testhungw.workers.dev/api/transactions
+```
+
+Mở endpoint trên trình duyệt, hoặc chạy lệnh sau trong CMD/PowerShell:
+
+```powershell
+curl.exe -i "https://banknoti-lunna.testhungw.workers.dev/api/transactions"
+```
+
+Nếu hai secret runtime hợp lệ, request không có khóa sẽ trả HTTP 401, ví dụ `{"error":"unauthorized"}`. Đây là cơ chế xác thực bình thường, không phải lỗi deploy. HTTP 503 có thể do cấu hình secret; 404 có thể do sai đường dẫn. Worker chưa có giao diện web xem giao dịch tích hợp. Không nhập API key vào thanh địa chỉ hoặc query string.
+
+Các ví dụ tiếp theo chỉ dành cho Worker và D1 thử nghiệm do bạn quản lý, với dữ liệu giả lập. Nếu bạn không phải chủ dự án, thay URL bằng Worker riêng của mình. Không chạy POST trên database đang sử dụng để quản lý dữ liệu thực.
+
+### 7.2. Đọc dữ liệu thử nghiệm bằng PowerShell (GET)
+
+1. Nhấn Windows + R, nhập `powershell`, nhấn Enter.
+2. Sao chép và chạy đoạn lệnh sau. Khi PowerShell hỏi, nhập **BANK_READ_KEY** đã tạo ở mục 3. Khóa được che lúc nhập, không xuất hiện trong câu lệnh hoặc URL.
+
+```powershell
+$api = "https://banknoti-lunna.testhungw.workers.dev/api/transactions"
+$secret = Read-Host "BANK_READ_KEY" -AsSecureString
+$key = (New-Object System.Net.NetworkCredential("", $secret)).Password
+try {
+    Invoke-RestMethod -Method Get -Uri "${api}?limit=10" -Headers @{"X-API-Key"=$key} | ConvertTo-Json -Depth 5
+} finally {
+    Remove-Variable key,secret -ErrorAction SilentlyContinue
+}
+```
+
+Nếu database trống, kết quả dự kiến:
+
+```json
+{"data":[]}
+```
+
+Nếu có dữ liệu giả lập, ví dụ minh họa:
+
+```json
+{
+  "data": [
+    {
+      "transactionNumber": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "amount": 1000,
+      "type": "IN",
+      "transactionDate": "2026-12-15T04:00:00.000Z"
+    }
+  ]
+}
+```
+
+Đây chỉ là dữ liệu minh họa, không phải kết quả truy vấn thực. GET hỗ trợ `limit` từ 1 đến 200 (mặc định 50) và `type=IN` hoặc `type=OUT`:
+
+| Bộ lọc | Query string |
+|---|---|
+| 10 bản ghi gần nhất | `?limit=10` |
+| Bản ghi chiều vào | `?type=IN&limit=10` |
+| Bản ghi chiều ra | `?type=OUT&limit=10` |
+
+Thay query string ở lệnh GET nếu cần. Response hiện tại có 4 trường như ví dụ, không trả `currency`. Không đưa nội dung giao dịch hoặc khóa thật vào ảnh chụp, log hay GitHub.
+
+### 7.3. Kiểm thử ghi bản ghi giả lập (POST)
+
+Chỉ dùng database thử nghiệm riêng. Lệnh sau sẽ tạo một bản ghi giả 1.000 VND, không liên quan đến giao dịch ngân hàng thật. Mở PowerShell, chạy lệnh và nhập **BANK_API_KEY** của môi trường thử nghiệm khi được hỏi.
+
+```powershell
+$api = "https://banknoti-lunna.testhungw.workers.dev/api/transactions"
+$secret = Read-Host "BANK_API_KEY" -AsSecureString
+$key = (New-Object System.Net.NetworkCredential("", $secret)).Password
+$body = @{
+    transactionNumber = ([guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N"))
+    amount = 1000
+    currency = "VND"
+    type = "IN"
+    transactionDate = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+} | ConvertTo-Json
+try {
+    Invoke-RestMethod -Method Post -Uri $api -Headers @{"X-API-Key"=$key} -ContentType "application/json" -Body $body
+} finally {
+    Remove-Variable key,secret -ErrorAction SilentlyContinue
+}
+```
+
+Kết quả dự kiến: HTTP 201 với `{"messageStatus":"created"}`. Nếu gửi lại đúng ID, HTTP 200 với `duplicate_ignored`. Dùng GET tại mục 7.2 hoặc D1 Dashboard để kiểm tra bản ghi thử. Nếu HTTP 422, kiểm tra đúng 5 trường, ID dạng 64 ký tự hex, amount là số nguyên VND dương (tối đa 10^12), type là IN/OUT và transactionDate là UTC ISO.
+
+### 7.4. Dùng Postman cục bộ (tùy chọn)
+
+1. Mở Postman trên máy, tạo HTTP Request mới, chọn GET.
+2. Nhập `https://banknoti-lunna.testhungw.workers.dev/api/transactions` (hoặc endpoint Worker riêng của bạn).
+3. Mở Headers, thêm tên `X-API-Key` và giá trị BANK_READ_KEY của môi trường thử nghiệm. Không lưu/chia sẻ secret trong collection hoặc workspace đồng bộ công khai.
+4. Nhấn Send. HTTP 200 và JSON có trường `data` là kết quả dự kiến khi cấu hình hợp lệ.
+5. Khi thử POST, dùng BANK_API_KEY, header `Content-Type: application/json`, Body → raw → JSON với đúng 5 trường và dữ liệu giả lập như mục 7.3.
+
+### 7.5. Xóa dữ liệu và quản lý khóa
+
+DELETE `/api/transactions?confirm=delete-all` yêu cầu BANK_READ_KEY và xóa toàn bộ bản ghi trong D1, không có thùng rác. Không chạy trên database chứa dữ liệu cần giữ. Xóa cục bộ trong app không xóa D1. Đổi khóa khi bị lộ và cập nhật cấu hình thử nghiệm tương ứng. Không sử dụng bản ghi từ API làm chứng từ hoặc tự động xác nhận thanh toán.
 
 ## 8. Xử lý lỗi
 
@@ -319,7 +444,7 @@ BankNotiAndroid/
 └── README.md
 ```
 
-**Trạng thái xác minh:** GitHub Actions Build APK #4 đã thành công, gồm unit test và tạo artifact. [REPORT.md](REPORT.md) ghi lại kiểm thử cục bộ ban đầu. Chưa xác minh triển khai Cloudflare trên tài khoản thực, hoạt động toàn bộ trên Samsung A12 thật hoặc tương thích parser với mọi ngân hàng/ví. Không coi APK debug là sản phẩm đã kiểm định bảo mật.
+**Trạng thái xác minh:** [GitHub Actions Build APK V2.2](https://github.com/hunglunnanew/BankNotiAndroid/actions/runs/49462513103) đã thành công, gồm unit test và tạo artifact. [REPORT.md](REPORT.md) ghi lại kiểm thử cục bộ ban đầu. Cloudflare Worker, binding DB và migration đã triển khai thành công theo log chủ dự án cung cấp. Chưa xác minh xác thực API bằng secret runtime, đồng bộ đầu cuối trên Samsung A12 thật hoặc tương thích parser với mọi ngân hàng/ví. Không coi APK debug là sản phẩm đã kiểm định bảo mật.
 
 Maintainer: [hunglunnanew](https://github.com/hunglunnanew). Tham khảo [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api), Nguyễn Duy Khoa, MIT. Giữ [giấy phép gốc](LICENSE-original-MIT.txt). Backend Android tách riêng dự án iOS.
 
