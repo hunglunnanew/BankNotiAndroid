@@ -14,6 +14,16 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
+## V2.5.2 — Ngân hàng và ví điện tử tại Việt Nam
+
+Mở **Chọn ngân hàng / ví điện tử của bạn**, đánh dấu ứng dụng rồi chọn **Lưu lựa chọn**. BankNoti nhận diện nguồn qua mã gói Android hoặc tên trong danh mục. Nếu ngân hàng hoặc ví đã cài chưa xuất hiện, bật **Hiện cả ứng dụng chưa nhận diện**, tìm đúng ứng dụng tài chính và chọn nó. Các nguồn chưa chọn được bỏ qua.
+
+Bộ đọc dùng dấu cộng/trừ, các cụm ghi có/ghi nợ, tăng/giảm và trường loại giao dịch để nhận biết tiền vào hoặc tiền ra bằng VND. Ví dụ, thông báo *“A đã chuyển 310.000đ cho bạn”* ghi nhận tiền vào. Với *“Ghi nợ. Số tiền giao dịch: VND 310,000.00”*, ứng dụng ghi nhận tiền ra. Bạn có thể thử các mẫu trong **Parser Test Lab**.
+
+Chỉ những thông báo Android cung cấp đủ số tiền và chiều giao dịch mới tạo được bản ghi. Thông báo bị ẩn nội dung, chỉ có số dư hoặc có số tiền mâu thuẫn sẽ được bỏ qua. Nếu ngân hàng có trường nội dung chuyển khoản được nhận diện, ứng dụng giữ nguyên văn bản đã lọc, tối đa 512 ký tự. Với nguồn chưa xác định, Cloudflare chỉ nhận các trường giao dịch hợp lệ và bỏ trống `provider`. Cập nhật Worker cùng phiên bản để nhận các mã nguồn mới. Bản này dùng schema D1 của V2.5.1.
+
+Danh mục được đối chiếu với tên dịch vụ công khai và trang Google Play của nhà cung cấp. [Danh mục VietQR](https://api.vietqr.vn/vi/danh-sach-ma-ngan-hang), [hướng dẫn thanh toán OnePay](https://onepay.vn/documents/OnePay_Huong_dan_thanh_toan_QT_ND_QR.pdf), [VBSP SmartBanking](https://play.google.com/store/apps/details?id=com.vnpay.NHCSXH), [MobiFone Money](https://play.google.com/store/apps/details?id=com.mobifone.mmdt).
+
 ## V2.5.1 — Nội dung chuyển khoản đầy đủ
 
 VCB Digibank đọc nội dung sau `Ref` cho cả tiền vào và tiền ra. Ứng dụng giữ dấu tiếng Việt, chữ hoa/thường, dấu câu và khoảng trắng trong nội dung. Ví dụ, với `Ref: DH12345678 – Đặng  Hà, đợt 2!; Số dư: 900.000 VND`, trường `description` là `DH12345678 – Đặng  Hà, đợt 2!`. Giới hạn là 512 ký tự Unicode. Nếu nội dung quá dài, mơ hồ hoặc bị bộ lọc riêng tư từ chối, giao dịch hợp lệ vẫn có thể đồng bộ các trường còn lại.
@@ -127,7 +137,7 @@ Bản Android V2.2.0 đã build thành công ngày 15/12/2026, gồm kiểm th�
 | Android client | Kotlin, Room, WorkManager, Android Keystore |
 | Backend | Cloudflare Workers, D1 |
 | Samsung | Bixby Routines tùy chọn, tùy firmware |
-| Ngân hàng/ví | Danh mục ngân hàng/ví đã cài được nhận diện; parser chỉ nhận mẫu hỗ trợ |
+| Ngân hàng/ví | Chọn ngân hàng/ví đã cài, kể cả nguồn chưa có trong danh mục |
 | Phiên bản | Android V2.3.0 (versionCode 23); Worker hỗ trợ description sau migration |
 
 Có hai chế độ: lưu cục bộ (không cần Cloudflare) và đồng bộ tùy chọn (cần Worker, D1, hai secret). Chỉ dữ liệu tối thiểu được đồng bộ: số tiền VND, chiều IN/OUT, thời điểm quan sát và mã định danh. Không gửi tên ngân hàng, số tài khoản, số dư hay thông báo thô. Nội dung đã lọc chỉ gửi sau khi bật chế độ duyệt và xác nhận từng bản ghi.

@@ -184,12 +184,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshStatus() {
         val allowed = SettingsStore.allowedPackages(this)
-        val recognized = FinanceAppPicker.installed(this)
-        val names = recognized.filter { it.packageName in allowed }.map { it.label }
+        val installed = FinanceAppPicker.installed(this)
+        val recognized = installed.count { it.kind != null }
+        val names = installed.filter { it.packageName in allowed }.map { it.label }
         tvSources.text = if (names.isEmpty()) {
-            "Chưa chọn nguồn · ${recognized.size} ứng dụng được nhận diện"
+            "Chưa chọn nguồn · $recognized ứng dụng được nhận diện"
         } else {
-            "${names.size} nguồn đã chọn · ${recognized.size} ứng dụng được nhận diện\n" + names.joinToString(" • ")
+            "${names.size} nguồn đã chọn · $recognized ứng dụng được nhận diện\n" + names.joinToString(" • ")
         }
         findViewById<TextView>(R.id.tvSourceCount).text = names.size.toString()
         findViewById<TextView>(R.id.tvSyncStatus).text = if (SettingsStore.syncEnabled(this)) "Đã bật" else "Tắt"

@@ -20,7 +20,7 @@ class SendTransactionWorker(context:Context,params:WorkerParameters):Worker(cont
             if(tx.getString("sourcePackage") !in SettingsStore.allowedPackages(applicationContext)) return@runBlocking Result.success()
             val body=JSONObject().put("transactionNumber",id).put("amount",tx.getLong("amount")).put("type",tx.getString("type")).put("transactionDate",tx.getString("transactionDate")).put("currency","VND")
             val memo = tx.optString("description", "")
-            val provider = FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""))
+            val provider = FinanceAppCatalog.providerId(tx.optString("sourceLabel", ""), tx.getString("sourcePackage"))
             // Honor explicit per-field refusals saved by older versions.
             if (tx.optBoolean("shareMemo", true) && MemoPolicy.safe(memo)) body.put("description", memo)
             if (tx.optBoolean("shareProvider", true) && provider != null) body.put("provider", provider)

@@ -106,3 +106,11 @@ test('retries fill only missing fields on the matching transaction', async () =>
  assert.equal((await post(absent, '/enrich')).messageStatus, 'duplicate_ignored');
  assert.equal(db.prepare("SELECT * FROM transactions WHERE id=?").get(absent.transactionNumber), undefined);
 });
+
+test('additional Vietnamese bank and wallet IDs can sync without a source label', async () => {
+ for (const provider of ['co_opbank_mobile_banking', 'vbsp_smartbanking', 'ivb_mobile_banking', 'pb_engage_vn',
+                         'vtc_pay', 'mobifone_money', 'vi_appota', 'vi_ngan_luong', 'vetc', 'vi_gpay']) {
+   assert.ok((await req('POST',{...valid,provider})).ok, provider);
+ }
+ assert.equal((await req('POST',{...valid, provider:'example.new.wallet'})).status,422);
+});

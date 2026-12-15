@@ -1,4 +1,4 @@
-# API V2.5.1
+# API V2.5.2
 
 Ứng dụng gửi JSON tới Worker đã cấu hình sau khi người dùng đồng ý đồng bộ. Mỗi yêu cầu dùng header `X-API-Key`.
 
@@ -11,6 +11,8 @@
 | DELETE `/api/transactions?confirm=delete-all` | `BANK_READ_KEY` | Xóa toàn bộ giao dịch trên D1. |
 
 Hai endpoint POST nhận cùng một cấu trúc. Năm trường bắt buộc gồm `transactionNumber` (64 chữ số hex viết thường), `amount` (số nguyên dương đến 10¹²), `currency` (`VND`), `type` (`IN` hoặc `OUT`) và `transactionDate` (ISO UTC). API nhận thêm `description` dài 1–512 điểm mã Unicode và `provider` thuộc danh mục ngân hàng/ví. Bỏ qua trường tùy chọn khi thiếu. Giá trị `null` cho trường tùy chọn, trường lạ và nội dung bị bộ lọc riêng tư chặn đều trả HTTP 422. Thân yêu cầu tối đa 8 KiB.
+
+Android tra mã gói hoặc tên ứng dụng trong danh mục để xác định `provider`. Với ứng dụng được chọn thủ công mà danh mục chưa biết, payload bỏ qua `provider`. Tên tự nhập và mã gói chỉ dùng cục bộ.
 
 Khi bổ sung dữ liệu, Worker đối chiếu mã giao dịch, số tiền, chiều và thời điểm. Một lần gửi lại chỉ điền `description` hoặc `provider` còn trống. Migration `0004_full_description.sql` mở rộng giới hạn D1 và giữ dữ liệu hiện có. Để áp dụng trên Worker do bạn quản lý, kiểm tra binding `DB` rồi chạy `npm run deploy` từ thư mục gốc.
 

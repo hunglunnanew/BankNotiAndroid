@@ -14,5 +14,18 @@ class FinanceAppCatalogTest {
         for (name in listOf("Facebook", "Chrome", "Zalo", "Shopee", "Grab", "Google Play", "Pay calculator", "Bank game", "TikTok", "Camera", "Cake"))
             assertNull(name, FinanceAppCatalog.classify("test.unrelated", name))
     }
+    @Test fun packageIdentifiesSourceIndependentlyOfLauncherLabel() {
+        val packages = mapOf("com.VCB" to "vcb_digibank", "com.vnpay.coopbank" to "co_opbank_mobile_banking",
+            "com.vnpay.NHCSXH" to "vbsp_smartbanking", "com.vnpay.ivb" to "ivb_mobile_banking",
+            "vn.banvietbank.mobilebanking" to "digimi", "com.tpb.mb.gprsandroid" to "tpbank_mobile",
+            "com.mobifone.mmdt" to "mobifone_money", "com.beeasy.toppay" to "shopeepay",
+            "com.vtc.paygate.main" to "vtc_pay", "com.ftel.foxpay" to "foxpay")
+        for ((pkg, provider) in packages) {
+            assertEquals(pkg, provider, FinanceAppCatalog.providerId("Nhãn rút gọn", pkg))
+            assertNotNull(pkg, FinanceAppCatalog.classify(pkg, "Nhãn rút gọn"))
+        }
+        assertEquals("vcb", ProviderAdapterRegistry.select("Ứng dụng", "com.VCB").id)
+        assertNull(FinanceAppCatalog.providerId("Ví chưa nhận diện", "example.new.wallet"))
+    }
     @Test fun normalization() { assertEquals("vi momo", FinanceAppCatalog.normalize("VÍ MoMo")) }
 }

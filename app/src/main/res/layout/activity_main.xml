@@ -4,7 +4,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:background="@drawable/bna_hero">
             <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_banknoti_logo" android:contentDescription="Logo BankNotiAndroid"/>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BankNotiAndroid" android:textSize="25sp" android:textColor="#FFFFFF" android:textStyle="bold" android:layout_marginTop="12dp"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhật ký giao dịch cá nhân · V2.5.1" android:textSize="13sp" android:textColor="#DCE9FF" android:layout_marginTop="5dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhật ký giao dịch cá nhân · V2.5.2" android:textSize="13sp" android:textColor="#DCE9FF" android:layout_marginTop="5dp"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Trạng thái" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
@@ -24,7 +24,7 @@
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/bna_card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ngân hàng &amp; ví điện tử" android:textSize="19sp" android:textColor="#0F172A" android:textStyle="bold"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chỉ hiển thị ứng dụng đã cài và được danh mục nhận diện." android:textSize="13sp" android:textColor="#475569" android:layout_marginTop="4dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chọn ứng dụng ngân hàng hoặc ví trên máy để đọc thông báo giao dịch." android:textSize="13sp" android:textColor="#475569" android:layout_marginTop="4dp"/>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chưa chọn nguồn" android:textSize="14sp" android:textColor="#475569" android:id="@+id/tvSources" android:layout_marginTop="12dp"/>
             <Button style="@style/BnaPrimary" android:id="@+id/btnChooseApps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Chọn ngân hàng / ví điện tử của bạn"/>
         </LinearLayout>

@@ -48,6 +48,41 @@ class TransactionParserTest {
    assertNull(TransactionParser.parse(full, listOf(preview + " OTP 123456")))
    assertNull(TransactionParser.parse(full, listOf(preview + "; Giao dịch thất bại")))
  }
+ @Test fun bankAndWalletFormats() {
+   val examples = listOf(
+     Triple("com.vnpay.bidv", "GD: +310,000VND; ND Học  phí; SD: 900.000 VND", "IN"),
+     Triple("com.vietinbank.ipay", "TK test; PS: -310.000 đ; Diễn giải: Học  phí", "OUT"),
+     Triple("mobile.acb.com.vn", "Tài khoản test tăng thêm 310 000 đồng. ND: Học  phí", "IN"),
+     Triple("com.vnpay.coopbank", "Ghi nợ. Số tiền giao dịch: VND 310,000.00; Nội dung thanh toán: Học  phí", "OUT"),
+     Triple("com.vnpay.NHCSXH", "Báo có. Số tiền: 310.000,00 VND; ND: Học  phí", "IN"),
+     Triple("com.vnpay.ivb", "Account credited with VND 310,000. Remarks: Học  phí", "IN"),
+     Triple("com.sc.mobilebanking.vn", "VND 310,000 was debited. Narration: Học  phí", "OUT"),
+     Triple("com.bplus.vtpay", "Bạn vừa chuyển 310.000đ. Lời nhắn: Học  phí", "OUT"),
+     Triple("vn.com.vng.zalopay", "Ví được cộng số tiền 310.000 VNĐ. Lời nhắn: Học  phí", "IN"),
+     Triple("com.mobifone.mmdt", "Bạn vừa nhận 310.000 đồng. Tin nhắn: Học  phí", "IN"),
+     Triple("com.beeasy.toppay", "A đã chuyển tiền cho bạn 310.000đ. Ghi chú: Học  phí", "IN"),
+     Triple("example.unknown", "Giao dịch: VND −310000; Memo: Học  phí", "OUT"),
+     Triple("vn.com.vng.zalopay", "A đã chuyển 310.000đ cho bạn. Lời nhắn: Học  phí", "IN"),
+     Triple("com.vtc.paygate.main", "Loại giao dịch: Nạp tiền; Số tiền: 310.000 VNĐ; Ghi chú: Học  phí", "IN"),
+     Triple("example.unknown", "Transaction type: withdrawal; Amount: VND 310,000; Transfer message: Học  phí", "OUT"),
+     Triple("com.VCB", "TK +310.000 VND; Ref: Học  phí", "IN")
+   )
+   for ((pkg, body, direction) in examples) {
+     val tx = TransactionParser.parse(NotificationEnvelope(pkg, "Nhãn khác", "", body, 1700000000000))
+     assertEquals(body, 310000L, tx?.amount)
+     assertEquals(body, direction, tx?.type)
+     assertEquals(body, "Học  phí", tx?.description)
+   }
+ }
+ @Test fun rejectBalancesAmbiguousAmountsAndUnconfirmedWalletEvents() {
+   val invalid = listOf("Số dư khả dụng: +310.000 VND", "Account balance: VND -310,000",
+     "Ghi có. Số dư: 310.000 VND", "Số tiền: 310.000 VND", "Ghi có. Số tiền: 1.200,50 VND",
+     "Chờ thanh toán. Bạn vừa chuyển 310.000đ", "Ví được cộng 100.000đ. OTP 123456",
+     "Tài khoản tăng lên 310.000 VND", "Bạn vừa nhận 10.000 USD", "USD 310,000 was debited", "Ghi nợ. Số tiền: 100 VND; Amount: 200 VND")
+   for (body in invalid) assertNull(body, TransactionParser.parse(vcb(body)))
+   val body = "TK nhận được 50.000đ; Số dư: +310.000 VND"
+   assertEquals(50000L, TransactionParser.parse(vcb(body))?.amount)
+ }
  @Test fun credentialsAnywhereBlockTransaction() {
    for (secret in listOf("OTP 123456", "Mã PIN1234", "Mật khẩu: bank", "SmartOTP 123456", "Mã xác nhận 123456")) {
      assertNull(TransactionParser.parse(vcb("TK +310,000 VND. Ref: DH123456789; $secret")))

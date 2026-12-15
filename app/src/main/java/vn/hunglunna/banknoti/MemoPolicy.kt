@@ -9,7 +9,8 @@ object MemoPolicy {
 
     private val labels = listOf("nội dung chuyển khoản", "nội dung giao dịch", "nội dung ck", "nội dung gd", "nội dung",
         "diễn giải", "ghi chú", "nd", "memo", "description", "remark", "lời nhắn", "tin nhắn", "payment note",
-        "payment details", "transfer note", "transfer content", "transaction details")
+        "payment details", "transfer note", "transfer content", "transaction details", "nội dung thanh toán",
+        "nội dung chuyển tiền", "lời nhắn chuyển tiền", "thông điệp", "transfer message", "payment message", "remarks", "narration", "payment description")
 
     // Match on the original string so normalization never changes offsets or the memo.
     private fun spellings(names: List<String>) = names.flatMap { listOf(it, fold(it), Normalizer.normalize(it, Normalizer.Form.NFD)) }
@@ -18,6 +19,7 @@ object MemoPolicy {
         "số dư TK", "số dư tài khoản", "SD", "SD TK", "SD sau GD", "SD khả dụng", "balance", "available balance", "mã giao dịch", "mã GD", "số GD", "GD",
         "transaction id", "thời gian", "ngày GD", "ngày giao dịch", "lúc", "tài khoản", "số tài khoản",
         "tài khoản nhận", "tài khoản gửi", "TK", "STK", "account", "account number", "account no.", "account holder", "A/C", "A/C no.", "số thẻ",
+        "số tiền", "số tiền giao dịch", "amount", "trạng thái", "loại giao dịch", "loại GD", "transaction type", "direction", "mã tham chiếu", "số tham chiếu", "mã bút toán", "số điện thoại", "sđt",
         "người gửi", "người nhận", "người thụ hưởng", "sender", "recipient", "beneficiary", "hotline", "liên hệ"))
     // After a field separator even unpunctuated trailers such as "Người gửi NGUYEN A" start a new field.
     private val fieldEnd = Regex("""(?i)(?:[;|\r\n][ \t]*(?:$metadata)\b|(?<![\p{L}\p{M}\p{N}_])(?:$metadata)(?![\p{L}\p{M}])\s*(?:[:=：]|(?=[\d*Xx])))""")
@@ -39,7 +41,7 @@ object MemoPolicy {
 
     fun fields(body: String, extraLabels: List<String>, vcb: Boolean): Fields {
         val names = spellings(labels + extraLabels)
-        val marker = Regex("""(?i)(?<![\p{L}\p{M}\p{N}_])(?:(?:$names)\s*[:=：]\s*|(${VcbRefOrderParser.marker}))""")
+        val marker = Regex("""(?i)(?<![\p{L}\p{M}\p{N}_])(?:(?:$names)\s*[:=：]\s*|(?:^|(?<=[.;|\r\n]))[ \t]*nd[ \t]+|(${VcbRefOrderParser.marker}))""")
         val matches = mutableListOf<MatchResult>()
         for (match in marker.findAll(body)) {
             // A bare "ref" in a sentence inside a memo is ordinary text.
