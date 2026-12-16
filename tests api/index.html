@@ -1,1 +1,74 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lunna Checkout | BankNoti</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head><body><main><header><div class="logo">L</div><div><strong>LUNNA / CHECKOUT</strong><small>BankNotiAndroid · V2.4</small></div><span id="mode" class="tag">Đang kết nối</span></header><section class="hero"><p class="eyebrow">PAYMENT LAB / 01</p><h1>Thanh toán<br>thông minh.</h1><p>Tạo QR theo đơn hàng và theo dõi nhật ký giao dịch tự động.</p></section><div class="layout"><section class="panel"><h2>01 · Tạo đơn hàng</h2><label for="amount">Số tiền (VND)</label><input id="amount" type="number" min="1000" max="100000000" step="1" value="50000"><div class="recipient" aria-label="Thông tin tài khoản nhận"><h3>Thông tin nhận tiền</h3><div><span>Ngân hàng</span><strong id="bankName">Vietcombank (VCB)</strong></div><div><span>Số tài khoản</span><strong id="accountNumber">1051972057</strong><button id="copyAccount" class="minor" type="button">Sao chép</button></div><div><span>Chủ tài khoản</span><strong id="accountName">NGUYEN VAN HUNG</strong></div></div><label id="consentWrap" class="consent" hidden><input id="consent" type="checkbox"> Tôi đồng ý gửi mã ngân hàng, số tài khoản, tên người nhận, số tiền và mã đơn đến img.vietqr.io để tạo ảnh VietQR. Không gửi API key.</label><button id="create">Tạo mã QR</button><p id="notice" class="hint">Chế độ demo: không chuyển tiền thật.</p><p id="error" role="alert" class="error"></p></section><section class="panel checkout"><h2>02 · Chi tiết đơn</h2><div class="qrframe"><img id="qr" alt="Mã QR của đơn hàng" hidden><div id="empty">▦<small>QR sẽ xuất hiện tại đây</small></div></div><p id="amountDisplay" class="money">0 ₫</p><div class="meta"><span>Mã nội dung</span><strong id="code">—</strong><button id="copy" class="minor" disabled>Sao chép</button></div><div class="meta"><span>Thời gian còn lại</span><strong id="clock">--:--</strong></div><div id="status" class="status" role="status">Chưa tạo đơn</div><p id="detail" class="hint">Đơn mới sẽ được kiểm tra tự động mỗi 4 giây.</p><button id="simulate" class="secondary" hidden>Giả lập thanh toán thành công</button></section></div><footer>Không phải cổng xác nhận thanh toán ngân hàng chính thức. Không dùng thông báo Android làm chứng từ hoặc tự động giao hàng.</footer></main></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>QR chuyển khoản | BankNoti</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/history.js" defer></script>
+</head>
+<body>
+<main>
+  <header><h1>QR chuyển khoản</h1><span id="mode" class="tag">Đang kết nối</span></header>
+  <section class="panel checkout" id="checkout" aria-labelledby="amountDisplay" hidden>
+    <h2 id="amountDisplay" class="money" tabindex="-1"></h2>
+    <div class="qrframe">
+      <span id="qrMessage" role="status"></span>
+      <img id="qr" alt="Quét mã QR của đơn hàng" width="480" height="480" hidden>
+    </div>
+    <div class="meta order-code">
+      <span>Nội dung</span><strong id="code"></strong>
+      <button id="copy" class="minor" type="button" aria-label="Sao chép nội dung">Sao chép</button>
+    </div>
+    <div class="order-state">
+      <span id="status" class="status" role="status"></span>
+      <span class="timer">Còn <time id="clock"></time></span>
+    </div>
+    <p id="detail" class="hint"></p>
+    <button id="simulate" class="secondary" type="button" hidden>Giả lập thanh toán thành công</button>
+  </section>
+  <section class="panel payment-result" id="paymentResult" aria-labelledby="resultTitle" hidden>
+    <div class="result-icon" aria-hidden="true">✓</div>
+    <h2 id="resultTitle" tabindex="-1"></h2>
+    <p id="resultAmount" class="result-amount"></p>
+    <p id="resultMessage" class="hint" role="status"></p>
+    <div class="meta"><span>Mã đơn</span><strong id="resultCode"></strong></div>
+    <button id="newOrder" type="button">Tạo mã QR mới</button>
+  </section>
+  <details id="setup" class="panel setup" open>
+    <summary id="setupTitle">Thông tin chuyển khoản</summary>
+    <label for="amount">Số tiền (VND)</label>
+    <input id="amount" type="number" min="1000" max="100000000" step="1" value="50000">
+    <details class="recipient">
+      <summary>Tài khoản nhận · <strong id="bankName">TPBank</strong></summary>
+      <div class="meta"><span>Số tài khoản</span><strong id="accountNumber">99220102008</strong><button id="copyAccount" class="minor" type="button" aria-label="Sao chép số tài khoản">Sao chép</button></div>
+      <div class="meta"><span>Chủ tài khoản</span><strong id="accountName">nguyen van hung</strong></div>
+    </details>
+    <button id="create" type="button" disabled>Tạo mã QR</button>
+  </details>
+  <p id="error" class="error" role="alert"></p>
+<section class="panel history" id="historyPanel" aria-labelledby="historyHeading" hidden>
+  <h2 id="historyHeading">Đối chiếu lịch sử Cloudflare</h2>
+  <button class="secondary" type="button" id="loadHistory">Tải lịch sử</button>
+  <p id="historyNotice" class="hint" role="status"></p>
+  <form id="historyForm" hidden>
+    <label for="historyRow">Giao dịch đã lưu</label>
+    <select id="historyRow" required></select>
+    <dl class="observed">
+      <dt>Số tiền đã lưu</dt><dd id="actualAmount"></dd>
+      <dt>Nội dung đã lưu</dt><dd id="actualMemo"></dd>
+    </dl>
+    <label for="expectedAmount">Số tiền dự kiến (VND)</label>
+    <input id="expectedAmount" type="number" min="1" max="1000000000000" step="1" required>
+    <label for="memoRule">Cách so nội dung</label>
+    <select id="memoRule"><option value="full">So toàn bộ nội dung</option><option value="code">Tìm mã đơn do trang này tạo</option></select>
+    <label for="expectedMemo" id="expectedLabel">Nội dung dự kiến</label>
+    <textarea id="expectedMemo" rows="2" required></textarea>
+    <button id="checkHistory" type="submit">Đối chiếu giao dịch</button>
+    <p id="historyResult" class="status" role="status" hidden></p>
+  </form>
+</section>
+</main>
+</body>
+</html>

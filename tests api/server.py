@@ -1,4 +1,5 @@
 import argparse, datetime as dt, io, json, os, re, secrets, threading, time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import requests
@@ -14,7 +15,7 @@ LOCK = threading.RLock()
 MODE = 'demo'
 KEY = ''
 # Public recipient details supplied by the project owner. These are not API secrets.
-RECEIVER = {'bankCode': 'VCB', 'bankName': 'Vietcombank (VCB)', 'accountNumber': '1051972057', 'accountName': 'NGUYEN VAN HUNG'}
+RECEIVER = {'bankCode': 'TPB', 'bankName': 'TPBank', 'accountNumber': '99220102008', 'accountName': 'nguyen van hung'}
 PORT = 8765
 
 def now(): return dt.datetime.now(UTC)
@@ -92,28 +93,49 @@ def read_rows():
         raise ApiReadError('API không trả trường data dạng danh sách. Hãy kiểm tra Worker có phải bản V2.4 không.')
     return [r for r in data if isinstance(r, dict)]
 
+ORDER_CODE = r'DH[A-HJ-NP-Z]{10}'
+VCB_PROVIDERS = {'vcb_digibank', 'vietcombank', 'vcb_digibiz'}
+
+def history_entry(row):
+    return {key: row.get(key) for key in ('transactionNumber', 'transactionDate', 'amount', 'provider', 'description')}
+
+def canonical_memo(text):
+    return unicodedata.normalize('NFC', text.replace('\r\n', '\n').replace('\r', '\n'))
+
+def compare_transaction(row, amount, expected, rule):
+    memo = row.get('description')
+    memo_matches = None
+    if isinstance(memo, str) and memo.strip():
+        if rule == 'full':
+            memo_matches = canonical_memo(memo) == canonical_memo(expected)
+        else:
+            # VCB sometimes joins its routing prefix directly to the order code.
+            left = '' if row.get('provider') in VCB_PROVIDERS else r'(?<![^\W_])'
+            codes = re.findall(left + ORDER_CODE + r'(?![^\W_])', memo.upper())
+            memo_matches = set(codes) == {expected.upper()}
+    return {'amountMatches': row.get('amount') == amount, 'memoMatches': memo_matches}
+
 def match(order, rows):
     candidates = {}
     for r in rows:
         tid = r.get('transactionNumber')
         date = parse_date(r.get('transactionDate'))
         if not isinstance(tid, str) or tid in order['baseline'] or not date: continue
-        if r.get('type') != 'IN' or type(r.get('amount')) is not int or r['amount'] != order['amount']: continue
+        if r.get('type') != 'IN' or type(r.get('amount')) is not int: continue
         if not order['start'] <= date <= order['expires']: continue
-        memo = r.get('description')
-        exact = isinstance(memo, str) and bool(re.search(r'(?<![A-Z0-9])'+re.escape(order['code'])+r'(?![A-Z0-9])', memo.upper()))
-        # VCB can attach a routing prefix directly to the checkout token in Ref.
-        if isinstance(memo, str) and r.get('provider') in {'vcb_digibank', 'vietcombank', 'vcb_digibiz'}:
-            codes = set(re.findall(r'DH[A-HJ-NP-Z]{10}(?![A-Z0-9])', memo.upper()))
-            exact = codes == {order['code']}
-        candidates[tid] = exact
-    n = len(candidates); exact = sum(candidates.values())
-    if n == 1 and exact == 1: return 'matched', n
-    if n: return 'review', n
-    return 'waiting', 0
+        check = compare_transaction(r, order['amount'], order['code'], 'code')
+        if check['amountMatches'] or check['memoMatches']:
+            candidates[tid] = check
+    if not candidates:
+        return 'waiting', 0, None
+    if len(candidates) > 1:
+        return 'review', len(candidates), None
+    check = next(iter(candidates.values()))
+    status = 'matched' if check['amountMatches'] and check['memoMatches'] else 'review'
+    return status, 1, check
 
 def public(o):
-    return {'id':o['id'], 'code':o['code'], 'amount':o['amount'], 'mode':MODE, 'expires':o['expires'].isoformat(), 'status':o['status'], 'candidates':o.get('candidates',0)}
+    return {'id':o['id'], 'code':o['code'], 'amount':o['amount'], 'mode':MODE, 'expires':o['expires'].isoformat(), 'status':o['status'], 'candidates':o.get('candidates',0), 'comparison':o.get('comparison')}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass  # Never log credentials, request body or transaction data.
@@ -140,10 +162,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed(): return self.send(403,{'error':'Host không hợp lệ'})
         path=urlsplit(self.path); p=path.path
-        files={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8')}
+        files={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/history.js':('history.js','text/javascript; charset=utf-8')}
         if p in files:
             f,m=files[p]; return self.send(200,(ROOT/f).read_bytes(),m)
         if p=='/api/config': return self.send(200,{'mode':MODE,'receiver':RECEIVER})
+        if p == '/api/history':
+            if MODE != 'live':
+                return self.send(409, {'error': 'Lịch sử Cloudflare chỉ có ở chế độ live.'})
+            try:
+                rows = read_rows()
+            except ApiReadError as e:
+                return self.send(502, {'error': str(e)})
+            return self.send(200, {'data': [history_entry(r) for r in rows if r.get('type') == 'IN']})
         if p=='/api/diagnostics':
             if MODE != 'live': return self.send(200, {'status':'demo', 'message':'Đang chạy chế độ demo.'})
             try:
@@ -166,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             if MODE=='live' and time.monotonic()-o['checked']>=4:
                 o['checked']=time.monotonic()
                 try:
-                    o['status'],o['candidates']=match(o,read_rows())
+                    o['status'],o['candidates'],o['comparison']=match(o,read_rows())
                 except ApiReadError as e:
                     return self.send(502, {'error':str(e)})
                 except Exception:
@@ -177,6 +207,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403,{'error':'Chỉ chấp nhận yêu cầu từ trang local.'})
         try: data=self.body()
         except Exception: return self.send(400,{'error':'Dữ liệu không hợp lệ'})
+        if self.path == '/api/history/check':
+            if MODE != 'live':
+                return self.send(409, {'error': 'Lịch sử Cloudflare chỉ có ở chế độ live.'})
+            amount, expected = data.get('amount'), data.get('expected')
+            rule, tid = data.get('rule'), data.get('transactionNumber')
+            if type(amount) is not int or not 1 <= amount <= 10**12:
+                return self.send(400, {'error': 'Số tiền phải là số nguyên từ 1 đến 1.000.000.000.000 VND.'})
+            if not isinstance(expected, str) or not expected.strip() or len(expected) > 512:
+                return self.send(400, {'error': 'Nhập nội dung dự kiến từ 1 đến 512 ký tự.'})
+            if rule not in ('full', 'code') or (rule == 'code' and not re.fullmatch(ORDER_CODE, expected.upper())):
+                return self.send(400, {'error': 'Mã đơn của trang gồm DH và 10 chữ cái, không dùng I hoặc O.'})
+            if not isinstance(tid, str) or not re.fullmatch(r'[0-9a-f]{64}', tid):
+                return self.send(400, {'error': 'Chọn một giao dịch trong lịch sử.'})
+            try:
+                row = next((r for r in read_rows() if r.get('transactionNumber') == tid and r.get('type') == 'IN'), None)
+            except ApiReadError as e:
+                return self.send(502, {'error': str(e)})
+            if row is None:
+                return self.send(404, {'error': 'Giao dịch đã rời danh sách. Hãy tải lại lịch sử.'})
+            return self.send(200, {'transaction': history_entry(row), 'comparison': compare_transaction(row, amount, expected, rule)})
         with LOCK:
             if self.path=='/api/orders':
                 amount=data.get('amount')

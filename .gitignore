@@ -39,3 +39,17 @@ venv/
 
 # Local configuration
 local.properties
+# Private files
+key.txt
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.jks
+*.keystore
+local.properties
+__pycache__/
+*.pyc
+.venv/
+node_modules/
