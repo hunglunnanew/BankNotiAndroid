@@ -83,6 +83,47 @@ class TransactionParserTest {
    val body = "TK nhận được 50.000đ; Số dư: +310.000 VND"
    assertEquals(50000L, TransactionParser.parse(vcb(body))?.amount)
  }
+ @Test fun vcbSharedAlertHasSignedAmountBeforeTimestamp() {
+   val reference = "000001.020304.050607.TEST chuyen  tien DH12345"
+   val body = "Số dư TK VCB xxxxx0001 +50,000 lúc 01-02-2025 10:20:30. Ref:\n$reference"
+   val tx = TransactionParser.parse(vcb(body))
+   assertEquals(50000L, tx?.amount)
+   assertEquals("IN", tx?.type)
+   assertEquals(reference, tx?.description)
+   assertNull(TransactionParser.parse(vcb(body).copy(appLabel="Ví khác")))
+   assertNull(TransactionParser.parse(vcb(body.replace("+50,000", "50,000"))))
+   assertNull(TransactionParser.parse(vcb(body.replace("+50,000", "+50,000 USD"))))
+   assertNull(TransactionParser.parse(vcb(body.replace("+50,000", "+10.25"))))
+   assertNull(TransactionParser.parse(vcb("GD: +71.000 VND; " + body)))
+ }
+ @Test fun techcombankAlertHasAnUnlabelledTransferLineAfterBalance() {
+   val memo = "chuyển tiền Đơn  DH98765"
+   val body = "TK: xxxx0002\nSo tien GD: +9,000,111 VND\nSo du: 8,765,432\n$memo"
+   val e = vcb(body).copy(packageName="vn.com.techcombank.bb.app", appLabel="TCB")
+   val tx = TransactionParser.parse(e)
+   assertEquals(9000111L, tx?.amount)
+   assertEquals("IN", tx?.type)
+   assertEquals(memo, tx?.description)
+   assertEquals(memo, TransactionParser.parse(e.copy(body=body + "; Người nhận: TEST"))?.description)
+   assertNull(TransactionParser.parse(e.copy(packageName="test.other"))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=body.substringBeforeLast("\n")))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=body.replace(memo,"TK: xxxx0003")))?.description)
+   assertNull(TransactionParser.parse(e.copy(body=body + "\nOTP: 123456")))
+   assertNull(TransactionParser.parse(e.copy(body="Quý khách có thay đổi số dư tài khoản")))
+ }
+ @Test fun agribankReceivedSharedNotificationDoesNotMeanMoneyReceived() {
+   val title = "Quý khách nhận được tin chia sẻ biến động số dư tài khoản"
+   val body = "Số tài khoản: 8888*****0003\nSố tiền GD: +103,000 VND\nNội dung: TEST học  phí"
+   val e = NotificationEnvelope("com.vnpay.Agribank3g", "Agribank Plus", title, body, 1700000000000)
+   val credit = TransactionParser.parse(e)
+   assertEquals(103000L, credit?.amount)
+   assertEquals("IN", credit?.type)
+   assertEquals("TEST học  phí", credit?.description)
+   val debit = TransactionParser.parse(e.copy(body=body.replace("+103,000","-106,000")))
+   assertEquals(106000L, debit?.amount)
+   assertEquals("OUT", debit?.type)
+   assertNull(TransactionParser.parse(e.copy(body=body.replace("+103,000","103,000"))))
+ }
  @Test fun credentialsAnywhereBlockTransaction() {
    for (secret in listOf("OTP 123456", "Mã PIN1234", "Mật khẩu: bank", "SmartOTP 123456", "Mã xác nhận 123456")) {
      assertNull(TransactionParser.parse(vcb("TK +310,000 VND. Ref: DH123456789; $secret")))

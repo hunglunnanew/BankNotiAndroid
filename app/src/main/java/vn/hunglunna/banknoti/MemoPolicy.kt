@@ -37,9 +37,15 @@ object MemoPolicy {
         return !credential.containsMatchIn(normalized) && !privateData.containsMatchIn(normalized) && !contact.containsMatchIn(normalized)
     }
 
+    // TCB's illustrated alert has a single transfer note immediately after the numeric balance.
+    private val techcombankAlert = Regex(
+        """(?i)\s*(?:TK\s*:\s*[\dx*]+\s+)?(?:số tiền|so tien) GD\s*:\s*[+-]\s*[\d.,]+\s*VND\s+""" +
+        """(?:số dư|so du)\s*:\s*[\d.,]+(?:[ \t]*VND)?\s+((?:chuyển tiền|chuyen tien)\b[^\r\n]*)\s*"""
+    )
+
     data class Fields(val description: String?, val transactionText: String, val hasMemoField: Boolean)
 
-    fun fields(body: String, extraLabels: List<String>, vcb: Boolean): Fields {
+    fun fields(body: String, extraLabels: List<String>, family: String): Fields {
         val names = spellings(labels + extraLabels)
         val marker = Regex("""(?i)(?<![\p{L}\p{M}\p{N}_])(?:(?:$names)\s*[:=：]\s*|(?:^|(?<=[.;|\r\n]))[ \t]*nd[ \t]+|(${VcbRefOrderParser.marker}))""")
         val matches = mutableListOf<MatchResult>()
@@ -50,6 +56,14 @@ object MemoPolicy {
                 if (preceding.lastOrNull() !in listOf(';', '|', '.', '\n', '\r')) continue
             }
             matches.add(match)
+        }
+        if (family == "techcombank" && matches.isEmpty()) {
+            val note = techcombankAlert.matchEntire(body)?.groups?.get(1)
+            if (note != null) {
+                val end = fieldEnd.find(note.value)?.range?.first ?: note.value.length
+                val memo = note.value.substring(0, end).trim()
+                return Fields(memo.takeIf(::safe), body.removeRange(note.range.first, note.range.first + end), true)
+            }
         }
         val memos = mutableSetOf<String>()
         val refs = mutableSetOf<String>()
@@ -73,9 +87,9 @@ object MemoPolicy {
             cursor = start + end
         }
         context.append(body, cursor, body.length)
-        val candidates = if (vcb && matches.lastOrNull()?.groups?.get(1) != null) refs else memos
+        val candidates = if (family == "vcb" && matches.lastOrNull()?.groups?.get(1) != null) refs else memos
         return Fields(candidates.singleOrNull()?.takeIf(::safe), context.toString(), candidates.isNotEmpty())
     }
 
-    fun extract(body: String, extraLabels: List<String> = emptyList()) = fields(body, extraLabels, false).description
+    fun extract(body: String, extraLabels: List<String> = emptyList()) = fields(body, extraLabels, "generic").description
 }

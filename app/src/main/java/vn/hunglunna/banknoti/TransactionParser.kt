@@ -14,7 +14,11 @@ object TransactionParser {
     private val denominated = """(?:$money\s*$currency(?!\d)|(?<![a-z])$currency\s*$money)"""
     private val numeric = Regex(money)
     private val signed = Regex("""(?:[+-]\s*$denominated|(?:\(vnd\)|\bvnd)\s*[+-]\s*$money)""")
-    private val inWords = """(?:nhan duoc|(?:ban |vi )?(?:da|vua) nhan(?: tien)?|(?:da|vua) chuyen (?:tien |khoan )?(?:cho|den) ban|nhan tien|tien vao|ghi co|bao co|credited(?: with)?|received|nap tien thanh cong|chuyen khoan den|duoc cong)"""
+    // In VCB's shared alert the account is followed by a signed delta without a currency suffix.
+    private val vcbSharedDelta = Regex(
+        """\bso du tk vcb\s+[\dx*]+\s*:?\s*([+-])\s*($money)\s+luc\s+\d{1,2}[-/]\d{1,2}[-/]\d{4}\s+\d{1,2}:\d{2}\b"""
+    )
+    private val inWords = """(?:nhan duoc(?!\s+(?:tin|thong bao)\b)|(?:ban |vi )?(?:da|vua) nhan(?: tien)?|(?:da|vua) chuyen (?:tien |khoan )?(?:cho|den) ban|nhan tien|tien vao|ghi co|bao co|credited(?: with)?|received|nap tien thanh cong|chuyen khoan den|duoc cong)"""
     private val outWords = """(?:thanh toan thanh cong|da thanh toan|(?:da|vua) chuyen(?! (?:tien |khoan )?(?:cho|den) ban\b)(?: khoan| tien)?|chuyen tien thanh cong|tien ra|ghi no|bao no|debited(?: by)?|paid|rut tien thanh cong|chuyen khoan di|bi tru)"""
     private val inbound = Regex("""\b$inWords\b""")
     private val outbound = Regex("""\b$outWords\b""")
@@ -52,7 +56,7 @@ object TransactionParser {
         val bodies = (listOf(e.body) + alternateBodies).filter { it.isNotBlank() }.distinct()
         val raw = (listOf(e.title) + bodies).joinToString("\n")
         if (sensitiveNotification(raw) || negative.containsMatchIn(fold(raw))) return null
-        val fields = bodies.map { MemoPolicy.fields(it, adapter.extraMemoLabels, adapter.id == "vcb") }
+        val fields = bodies.map { MemoPolicy.fields(it, adapter.extraMemoLabels, adapter.id) }
         val transactionText = fold(e.title + " " + fields.joinToString(" ") { it.transactionText })
         val hasContext = context.containsMatchIn(transactionText)
         // Sender-first wallet messages explicitly name the user as the recipient.
@@ -62,6 +66,12 @@ object TransactionParser {
         val outgoing = outbound.containsMatchIn(text) || debitType.containsMatchIn(text)
         if (incoming && outgoing) return null
         val candidates = mutableSetOf<Pair<Long, String>>()
+        if (adapter.id == "vcb") {
+            for (match in vcbSharedDelta.findAll(transactionText)) {
+                val value = amount(match.groupValues[2]) ?: return null
+                candidates.add(value to if (match.groupValues[1] == "+") "IN" else "OUT")
+            }
+        }
         if (hasContext) {
             for (match in signed.findAll(text)) {
                 candidates.add((amount(match.value) ?: return null) to if ('+' in match.value) "IN" else "OUT")
@@ -87,7 +97,7 @@ object TransactionParser {
         }
         val (value,direction)=candidates.singleOrNull() ?: return null
         if((incoming && direction!="IN") || (outgoing && direction!="OUT")) return null
-        // Persist only normalized fields and an explicitly labelled, filtered memo.
+        // Persist normalized transaction fields and the filtered transfer memo.
         val date=Instant.ofEpochMilli(e.postedAt).toString()
         val id=MessageDigest.getInstance("SHA-256").digest("${e.packageName}|${e.eventKey}|${e.postedAt}|$value|$direction".toByteArray()).joinToString(""){"%02x".format(it)}
         return ParsedTransaction(id,value,direction,date,memo)

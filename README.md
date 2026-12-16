@@ -14,6 +14,18 @@
 > [!IMPORTANT]
 > Đây là dự án thử nghiệm, không phải API chính thức của ngân hàng và không phải bằng chứng thanh toán. Chỉ dùng với thiết bị và dữ liệu thuộc quyền của mình. Kiểm thử với dữ liệu giả lập trước. Không nhập mật khẩu ngân hàng, OTP hay mã xác thực vào ứng dụng. Mặc định nhận thông báo và đồng bộ đều tắt.
 
+## Android V2.5.3 — Đối chiếu ảnh thông báo tiền vào
+
+Trong **Parser Test Lab**, chọn ngân hàng rồi nhấn **Phân tích cục bộ** để xem số tiền và nội dung trích được. Ba mẫu dùng dữ liệu giả lập theo bố cục trong ảnh hướng dẫn của ngân hàng.
+
+| Mẫu minh họa | Cách đọc |
+|---|---|
+| [VCB Digibank, màn hình “Tin chia sẻ nhận biến động số dư”](https://www.vietcombank.com.vn/-/media/Project/VCB%20Sites/VCB/KHCN/KHCN_Quick%20Access/TIN%20TUC%20NOI%20BAT/2024/Thang%2011/Banner%20Digi/HDSD%20Chia%20se%20bien%20dong%20so%20du.pdf) | Dấu cộng và số tiền đứng giữa tài khoản và chữ “lúc”. Mẫu này không in đơn vị bên cạnh số tiền. Nội dung lấy sau `Ref`. |
+| [Agribank Plus, hình 35 trang 12](https://www.agribank.com.vn/wcm/connect/687bbd0a-baea-4cce-8ebc-8e72b85111ac/H%C6%B0%E1%BB%9Bng%2Bd%E1%BA%ABn%2Bchia%2Bs%E1%BA%BB%2Bbi%E1%BA%BFn%2B%C4%91%E1%BB%99ng%2Bs%E1%BB%91%2Bd%C6%B0%2Bqua%2BOTT%2Btr%C3%AAn%2BAgribank%2BPlus.pdf?CVID=q73gOdY&MOD=AJPERES#page=12) | Dấu ở dòng “Số tiền GD” xác định tiền vào hoặc ra. Dòng “Nội dung” chứa lời chuyển tiền. Tiêu đề “nhận được tin chia sẻ” xuất hiện ở cả hai chiều. |
+| [Techcombank, màn hình thông báo trang 7](https://techcombank.com/content/dam/techcombank/public-site/documents/articles/tcb-bb-hdsd-thong-bao-bien-dong-so-du-180222-ohjk0-pdf-cc5984774b.pdf#page=7) | “So tien GD” là số tiền giao dịch. Sau dòng “So du” là một dòng riêng bắt đầu bằng “chuyen tien”, có thể kèm mã đơn. |
+
+Ảnh dùng để đối chiếu định dạng. Ứng dụng phân tích chữ do Android cung cấp trong thông báo. Khi thông báo trên điện thoại chỉ báo có thay đổi số dư và yêu cầu mở ứng dụng để xem chi tiết, BankNoti bỏ qua giao dịch đó.
+
 ## V2.5.2 — Ngân hàng và ví điện tử tại Việt Nam
 
 Mở **Chọn ngân hàng / ví điện tử của bạn**, đánh dấu ứng dụng rồi chọn **Lưu lựa chọn**. BankNoti nhận diện nguồn qua mã gói Android hoặc tên trong danh mục. Nếu ngân hàng hoặc ví đã cài chưa xuất hiện, bật **Hiện cả ứng dụng chưa nhận diện**, tìm đúng ứng dụng tài chính và chọn nó. Các nguồn chưa chọn được bỏ qua.

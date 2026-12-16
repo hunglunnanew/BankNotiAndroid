@@ -9,7 +9,9 @@ object ParserTestLab {
     fun show(activity:MainActivity) {
         val samples=listOf(
             Triple("TPBank Mobile","Biến động số dư","PS: +50.000 VND\nND: TEST Thanh toán DH001\nSD khả dụng: 300.000 VND"),
-            Triple("VCB Digibank","Thông báo","Số dư TK +60.000 VND; Ref: DH12345678 – Hoàn tiền đợt 2; Số dư: 900.000 VND"),
+            Triple("VCB Digibank","Tin chia sẻ nhận biến động số dư","Số dư TK VCB xxxxx0001 +50,000 lúc 01-02-2025 10:20:30. Ref: TEST.Đơn  DH12345"),
+            Triple("Agribank Plus","Quý khách nhận được tin chia sẻ biến động số dư tài khoản","Số tài khoản: ****0003\nSố tiền GD: +103,000 VND\nNội dung: TEST học  phí"),
+            Triple("Techcombank Mobile","Thông báo","TK: xxxx0002\nSo tien GD: +9,000,111 VND\nSo du: 8,765,432\nchuyen tien DH98765"),
             Triple("VBSP SmartBanking","Báo có","Số tiền giao dịch: VND 310,000; ND Học phí tháng 5; Số dư: 900.000 VND"),
             Triple("VTC Pay","Ví điện tử","Bạn vừa nhận 125.000 đồng. Lời nhắn: Đặng  Hà đợt 2"),
             Triple("MoMo","Thông báo","Bạn đã nhận được 70.000 VND; Lời nhắn: TEST Đơn hàng"),
