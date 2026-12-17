@@ -1,8 +1,8 @@
 <div align="center">
 
-# Lunna Banking Hub
+# Lunna Banking Hub · BankNotiAndroid
 
-**BankNotiAndroid · Nhật ký giao dịch · Checkout · Developer Sandbox**
+**Nhật ký biến động số dư Android · Cloudflare API · Checkout & Developer Sandbox**
 
 [![Build APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml/badge.svg)](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml)
 [![Backend tests](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/backend-test.yml/badge.svg)](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/backend-test.yml)
@@ -10,131 +10,117 @@
 ![Worker](https://img.shields.io/badge/Worker-2.5.2-F38020?logo=cloudflare&logoColor=white)
 ![Hub](https://img.shields.io/badge/Hub-3.1_Sandbox-536DFE)
 
-Nhận diện giao dịch từ thông báo Android, lưu nhật ký cá nhân, đồng bộ tùy chọn qua Cloudflare và kiểm thử tích hợp đơn hàng với Dashboard V3.1.
+Ứng dụng Kotlin quản lý nhật ký giao dịch từ thông báo ngân hàng trên Android, đồng bộ tùy chọn qua Cloudflare Workers + D1 và thử nghiệm tích hợp website qua API, Checkout và Webhook.
 
-**[Tải APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml) · [Triển khai Worker](#cloudflare) · [Chạy Dashboard](#dashboard) · [Tích hợp API](#integration) · [Tích hợp bằng AI](#ai-integration) · [Báo lỗi](https://github.com/hunglunnanew/BankNotiAndroid/issues)**
+**[📱 Android](#android) · [🍎 iPhone / iOS](#ios) · [☁️ Cloudflare](#cloudflare) · [🖥️ Dashboard](#dashboard) · [🔌 API](#integration) · [🤖 AI Coding Agents](#ai-integration)**
+
+[Build / tải APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml) · [Báo lỗi](https://github.com/hunglunnanew/BankNotiAndroid/issues)
 
 </div>
 
 > [!IMPORTANT]
-> Dự án thử nghiệm, không phải API chính thức của ngân hàng hay cổng thanh toán production. `matched` chỉ nghĩa là khớp nhật ký; `SIMULATED_SUCCESS` chỉ là mô phỏng. Chỉ xác nhận thanh toán thật từ nguồn xác minh độc lập, chính thức. Chỉ xử lý dữ liệu và thiết bị thuộc quyền quản lý của bạn. Không thu thập OTP, mật khẩu, mã xác thực hoặc chuyển tiếp thông báo thô. Không đưa dữ liệu giả vào sổ giao dịch thật.
+> Đây là dự án quản lý nhật ký cá nhân và kiểm thử tích hợp, không phải API chính thức của ngân hàng hoặc cổng thanh toán production. `matched` chỉ phản ánh việc khớp nhật ký; `SIMULATED_SUCCESS` chỉ là mô phỏng. Không dùng các trạng thái này để xác nhận thanh toán thật, giao hàng hoặc ghi nhận doanh thu. Chỉ sử dụng thiết bị, dữ liệu và hạ tầng thuộc quyền quản lý của bạn.
+
+## Bắt đầu từ đâu?
+
+| Nhu cầu | Giải pháp | Hướng dẫn |
+| --- | --- | --- |
+| Android / Samsung | BankNotiAndroid APK | [Cài Android](#android) |
+| iPhone / iOS | Dự án iOS của Nguyễn Duy Khoa, Shortcuts + Worker riêng | [GitHub iOS](https://github.com/khoa95hg/ios-bank-noti-api) · [Hướng dẫn](#ios) |
+| Lưu nhật ký online | Cloudflare Worker + D1 | [Triển khai Worker](#cloudflare) |
+| Thử nghiệm website / Checkout / Webhook | Lunna Banking Hub V3.1 sandbox | [Dashboard](#dashboard) · [API](#integration) |
+| Đọc nhật ký Android từ D1 | Checkout V2 local | [Checkout V2](#checkout) |
 
 ## Mục lục
 
-[1. Tổng quan](#overview) · [2. Cài đặt nhanh V3.1](#dashboard) · [3. Sử dụng Dashboard](#admin) · [4. API & Webhook](#integration) · [5. Cloudflare](#cloudflare) · [6. Android](#android) · [7. iPhone](#ios) · [8. Checkout cũ & đổi URL](#checkout) · [9. Kiểm thử](#testing) · [10. Lỗi thường gặp](#troubleshooting) · [11. Bảo mật, Git & cấu trúc](#maintenance) · [12. Hướng dẫn AI tích hợp website](#ai-integration)
+[1. Tổng quan](#overview) · [2. Cài đặt V3.1](#dashboard) · [3. Dashboard](#admin) · [4. API & Webhook](#integration) · [5. Cloudflare](#cloudflare) · [6. Android](#android) · [7. iPhone](#ios) · [8. Checkout V2](#checkout) · [9. Kiểm thử](#testing) · [10. Xử lý lỗi](#troubleshooting) · [11. Bảo mật & cấu trúc](#maintenance) · [12. Tích hợp bằng AI](#ai-integration)
 
 <a id="overview"></a>
-## 1. Tổng quan
+## 1. Tổng quan & kiến trúc
 
-| Thành phần | Phiên bản | Tính năng |
+| Module | Phiên bản | Vai trò |
 | --- | --- | --- |
-| Android APK | **2.5.3** · code 28 | Parser thông báo, lịch sử cục bộ, đồng bộ nền tùy chọn |
-| Cloudflare Worker | **2.5.2** · schema 251 | API nhật ký, D1, chống trùng và bổ sung trường thiếu |
-| Lunna Checkout V2 | `tests api/server.py` | QR demo, đọc D1 và đối chiếu lịch sử |
-| Lunna Banking Hub | **3.1.0-sandbox** | Dashboard, đơn hàng, Merchant, API Key, webhook local, backup |
-| iPhone Shortcuts | Hướng dẫn thủ công | Kiểm tra health của Worker thử nghiệm; chưa có client tự động |
-
-V3.1 kế thừa V3.0.2, tích hợp ngay trong `tests api`, **không cần thư mục `v3`, build lại APK hoặc deploy lại Worker** nếu hệ thống V2 đang hoạt động đúng phiên bản. Các module Android và Cloudflare không bị thay đổi bởi bản nâng cấp Dashboard.
+| Android APK | 2.5.3 (versionCode 28) | Parser thông báo, lịch sử cục bộ, đồng bộ có sự đồng ý |
+| Cloudflare Worker | 2.5.2 (schema 251) | REST API nhật ký, D1, chống trùng, bổ sung trường thiếu |
+| Checkout V2 | `tests api/server.py` | Demo QR và đối chiếu lịch sử D1 |
+| Lunna Banking Hub | 3.1.0-sandbox | Dashboard, Merchant, API Key, đơn hàng, webhook HMAC, backup SQLite |
+| iPhone | Dự án bên ngoài | [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api), không phải APK hoặc module tích hợp sẵn |
 
 ```mermaid
-flowchart LR
-    A[Android] --> B[Parser + Room mã hóa]
-    B -->|Đồng bộ có sự đồng ý| C[Cloudflare Worker]
-    C --> D[(D1 nhật ký)]
-    E[Checkout V2 · 8765] -->|GET nhật ký| C
-    F[iPhone · health thủ công] --> C
-    G[Dashboard + Checkout V3 · 8766] --> H[(SQLite sandbox)]
-    I[Website thử nghiệm / SDK local] --> G
-    G -->|Webhook sandbox HMAC| J[Receiver local · 8768]
+flowchart TD
+    A[Android APK] --> B[Parser và Room]
+    B -->|Đồng bộ tùy chọn| C[Worker Android]
+    C --> D[(D1 Android)]
+    E[Checkout V2 local] -->|Đọc nhật ký| C
+    F[iPhone Shortcuts] --> G[Worker iOS riêng]
+    G --> H[(D1 iOS riêng)]
+    I[Backend website thử nghiệm] --> J[Gateway V3.1 local]
+    J --> K[(SQLite sandbox)]
+    J -->|Webhook HMAC| L[Receiver local]
 ```
 
-Hai nhánh dữ liệu độc lập. V3.1 chưa đọc trực tiếp D1, chưa có QR chuyển tiền thật, quản lý thiết bị thực, phím tắt iOS tự động, hay adapter xác minh thanh toán live.
+Ba luồng không tự hợp nhất. Worker iOS gốc khác schema và hợp đồng API của Android. V3.1 không đọc trực tiếp D1 và không có adapter xác minh thanh toán live. Nâng cấp Dashboard không bắt buộc build lại APK hoặc triển khai lại Worker V2 đang hoạt động.
 
-**Yêu cầu:** Windows PowerShell 5.1 hoặc mới hơn, Git, Python 3.10+; Node.js ≥22.13 cho Worker và kiểm thử. Android 8.0+ (minSdk 26); build APK cần JDK 17, Gradle 8.9, SDK 35, Build Tools 35.0.0. Samsung A12 Android 12 không cần root.
+**Yêu cầu:** Android 8.0+ (minSdk 26), không root; build APK cần JDK 17, Gradle 8.9, SDK 35, Build Tools 35.0.0. PC cần Git, Python 3.10+, PowerShell 5.1+; Node.js >= 22.13 cho Worker. iPhone xem yêu cầu trong repository iOS gốc.
 
 <a id="dashboard"></a>
 ## 2. Cài đặt và chạy V3.1
 
-### Cập nhật từ V2 hoặc V3.0.x
-
-Tải mã nguồn hoặc clone repository. Nếu dùng ZIP nâng cấp V3.1, giải nén vào **gốc repo**, hợp nhất `tests api/` và `.github/`. Không xóa `key.txt`, `data/`, hoặc các file Checkout cũ. Nếu repo đã có V3.1 thì không cần giải nén lần nữa.
+Nếu cài mới, mở PowerShell tại thư mục muốn lưu dự án:
 
 ```powershell
-# Chỉ clone nếu chưa có repository
-# git clone https://github.com/hunglunnanew/BankNotiAndroid.git
-
-# Sửa đường dẫn cho đúng thư mục của bạn
-$repo = 'C:\Users\ASUS\Desktop\BankNotiAndroid_GitHub - Copy'
-Set-Location -LiteralPath $repo -ErrorAction Stop
+git clone https://github.com/hunglunnanew/BankNotiAndroid.git
+Set-Location -LiteralPath 'BankNotiAndroid' -ErrorAction Stop
 Set-Location -LiteralPath 'tests api' -ErrorAction Stop
-py --version
 py install_gateway.py
 ```
 
-Installer bổ sung nhánh `--v3` vào `server.py`; chạy lại không nhân đôi nhánh. Nếu phiên bản cũ không có cấu trúc hỗ trợ, installer báo lỗi thay vì ghi đè toàn bộ file.
+Nếu đã clone, bỏ bước clone và chạy installer từ `tests api`. Nếu nâng cấp bằng ZIP, hợp nhất vào gốc repository; giữ `key.txt`, `data/` và Checkout V2 cũ.
 
-### Tạo khóa quản trị (một lần)
+Tạo khóa admin một lần:
 
 ```powershell
 py server.py --v3 admin-key
 ```
 
-Lưu khóa `lunna_admin_...` trong trình quản lý mật khẩu. **Chạy lại lệnh sẽ xoay vòng khóa và vô hiệu khóa admin trước đó.** Không dùng khóa Cloudflare ở đây.
-
-### Khởi động (mỗi lần sử dụng)
+Lưu khóa `lunna_admin_...` riêng tư. Chạy lại sẽ xoay vòng khóa và vô hiệu hóa khóa admin trước đó. Khởi động Gateway:
 
 ```powershell
 py server.py --v3 serve
 ```
 
-Mở [Dashboard V3.1](http://127.0.0.1:8766/admin), nhập khóa admin. Giữ cửa sổ server mở; `Ctrl+C` để dừng. Nếu chạy từ thư mục khác, dùng đường dẫn tuyệt đối hoặc gọi `gateway_server.py` trực tiếp:
-
-```powershell
-py 'C:\Users\ASUS\Desktop\BankNotiAndroid_GitHub - Copy\tests api\gateway_server.py' serve
-```
-
 | Địa chỉ mặc định | Chức năng |
 | --- | --- |
-| [127.0.0.1:8766/admin](http://127.0.0.1:8766/admin) | Dashboard quản trị V3.1 |
-| [127.0.0.1:8766/](http://127.0.0.1:8766/) | Tạo và thử đơn sandbox |
-| [127.0.0.1:8766/api/v3/health](http://127.0.0.1:8766/api/v3/health) | Health không cần khóa |
-| [127.0.0.1:8765/](http://127.0.0.1:8765/) | Checkout V2, chạy riêng |
+| [127.0.0.1:8766/admin](http://127.0.0.1:8766/admin) | Dashboard quản trị |
+| [127.0.0.1:8766/](http://127.0.0.1:8766/) | Trang checkout sandbox |
+| [127.0.0.1:8766/api/v3/health](http://127.0.0.1:8766/api/v3/health) | Health công khai, local |
+| [127.0.0.1:8765/](http://127.0.0.1:8765/) | Checkout V2 (khởi động riêng) |
 | `127.0.0.1:8768` | Receiver webhook thử nghiệm |
 
-Server chỉ lắng nghe loopback trên PC; không mở port ra Internet. `localhost` trên iPhone không phải localhost của PC. Có thể đổi cổng V3 bằng `py server.py --v3 serve --port 8877`.
+Giữ terminal chạy; mở terminal khác để thao tác. Dừng bằng Ctrl+C. Đổi port bằng `py server.py --v3 serve --port 8877`. Server V3 chỉ chạy loopback; không mở ra Internet. Nếu installer không phù hợp, dùng `py gateway_server.py serve` tại `tests api`.
 
 <a id="admin"></a>
 ## 3. Sử dụng Dashboard
 
-| Mục | Công dụng |
-| --- | --- |
-| Tổng quan | Số website, đơn, khóa và sự kiện; thống kê sandbox |
-| Đơn hàng | Lọc theo website/trạng thái, tìm mã, phân trang, mở trang đơn |
-| Website / Merchant | Tạo website thử nghiệm; lưu signing secret khi được cấp |
-| API Key | Cấp quyền theo scope, xem metadata, thu hồi khóa |
-| Webhook & sự kiện | Cấu hình receiver local, theo dõi cursor và sự kiện chờ |
-| Tích hợp / API | Ví dụ tích hợp local, Playground GET health/orders/events |
-| Hệ thống | Health, backup SQLite và nhật ký thao tác quản trị |
+Dashboard gồm tổng quan, quản lý đơn, website/merchant, API Key theo scope, webhook và sự kiện, Playground API, backup và nhật ký quản trị.
 
-**Thử một đơn hoàn chỉnh:** tạo Merchant `demo-shop` trong Dashboard nếu chưa có → lưu signing secret → tạo merchant key với các scope `orders:read`, `orders:write`, `sandbox:simulate`, `events:read` → mở trang `/` → nhập merchant key, mã `DEMO-001`, số tiền mô phỏng `50000` → tạo đơn → thử Giả lập hoặc Hủy trên các đơn khác nhau. Trở lại Dashboard để kiểm tra danh sách và bộ lọc. Không chuyển tiền thật.
+Quy trình thử nghiệm: tạo merchant `demo-shop` nếu chưa có; lưu signing secret; tạo merchant key có quyền `orders:read`, `orders:write`, `sandbox:simulate`, `events:read` theo nhu cầu test. Mở trang checkout `/`, nhập merchant key, mã `DEMO-001` và số tiền mô phỏng `50000`. Thử tạo, hủy, mô phỏng đơn; kiểm tra kết quả trong Dashboard. Không chuyển tiền thật.
 
 | Trạng thái V3 | Ý nghĩa |
 | --- | --- |
-| `PENDING` | Đang chờ mô phỏng |
-| `SIMULATED_SUCCESS` | Hoàn tất mô phỏng, không xác minh tiền thật |
+| `PENDING` | Chờ mô phỏng |
+| `SIMULATED_SUCCESS` | Mô phỏng thành công, không xác minh tiền thật |
 | `CANCELLED` | Đã hủy |
 | `EXPIRED` | Hết hạn |
 
-Khóa admin chỉ giữ trong bộ nhớ phiên trang, không dùng cho API merchant. Sau khi tải lại có thể cần đăng nhập lại. Dùng nút khóa màn hình khi rời máy. Dark Mode và responsive đã được triển khai; cần kiểm tra giao diện thực tế trên trình duyệt của bạn.
+Khóa admin không thay thế merchant key. Khóa admin chỉ giữ trong bộ nhớ phiên trang; có thể cần đăng nhập lại sau khi reload. Backup Dashboard chỉ sao lưu SQLite sandbox, không sao lưu D1. Xem [Admin API & V3.1](tests%20api/docs/V3.1.md).
 
 <a id="integration"></a>
 ## 4. Tích hợp website qua API & Webhook (sandbox)
 
-### REST API V3
+Base URL: `http://127.0.0.1:8766`. Backend website trên cùng máy dùng header `X-Lunna-Key`. Admin dùng `X-Lunna-Admin` và prefix `/api/v3/admin/`. Không đưa API key vào frontend.
 
-Base URL: `http://127.0.0.1:8766`. Dùng từ backend của website thử nghiệm trên cùng máy; không nhúng API Key vào JavaScript public, không dùng sandbox để giao hàng. Header `X-Lunna-Key` xác thực merchant. Admin dùng header riêng `X-Lunna-Admin` và prefix `/api/v3/admin/`.
-
-| Method | Endpoint dưới `/api/v3` | Quyền |
+| Method | Endpoint dưới `/api/v3` | Scope |
 | --- | --- | --- |
 | GET | `/health` | Public |
 | POST | `/orders` | orders:write |
@@ -145,7 +131,7 @@ Base URL: `http://127.0.0.1:8766`. Dùng từ backend của website thử nghi�
 | GET | `/events?after=0&limit=50` | events:read |
 | GET | `/public/{token}` | Token checkout public sandbox |
 
-Tạo đơn bằng PowerShell trong cửa sổ khác, sau khi Gateway đang chạy. Dùng khóa merchant có quyền tạo/đọc đơn, không phải khóa admin hoặc BANK_API_KEY:
+Ví dụ tạo đơn trên PowerShell (chỉ sandbox):
 
 ```powershell
 $base = 'http://127.0.0.1:8766'
@@ -159,59 +145,47 @@ try {
         mode = 'sandbox'
         expiresIn = 600
     } | ConvertTo-Json
-    $order = Invoke-RestMethod -Method POST -Uri "$base/api/v3/orders" `
-        -Headers $headers -ContentType 'application/json' -Body $body
+    $order = Invoke-RestMethod -Method POST -Uri "$base/api/v3/orders" -Headers $headers -ContentType 'application/json' -Body $body
     $order | ConvertTo-Json -Depth 5
     Invoke-RestMethod -Uri "$base/api/v3/orders/$($order.id)" -Headers $headers
 } finally { Remove-Variable key,secure,headers -ErrorAction SilentlyContinue }
 ```
 
-`orderId` là mã đơn phía website (1–64 ký tự ASCII chữ, số, `_`, `-`); số tiền mô phỏng nguyên từ 1.000 đến 100.000.000 VND; thời hạn 60–3600 giây (mặc định 600). Phản hồi gồm `id`, `external_id`, `amount`, `status`, `mode`, `verified`, `checkoutPath`, thời điểm tạo/hết hạn. Dùng `id` nội bộ khi truy vấn chi tiết, dùng `checkoutPath` cho trang checkout sandbox. Gửi lại cùng mã đơn và cùng dữ liệu không tạo thêm đơn (201 lần đầu, 200 khi retry hợp lệ). Không hỗ trợ `mode: live` trong V3.
+`orderId` là mã đơn của website (1–64 ký tự ASCII chữ, số, `_`, `-`), `amount` nguyên 1.000–100.000.000 VND, `expiresIn` từ 60–3600 giây (mặc định 600). Dùng `id` nội bộ để truy vấn, `checkoutPath` cho trang checkout sandbox. Retry cùng mã và dữ liệu không tạo trùng. V3 không hỗ trợ mode live.
 
-Chi tiết: [REST API & SDK](tests%20api/docs/API.md) · [Admin API](tests%20api/docs/V3.1.md). SDK Python ở [`sdk/lunna.py`](tests%20api/sdk/lunna.py), ví dụ ở [`examples/shop.py`](tests%20api/examples/shop.py). Chưa có SDK PHP/JS chính thức.
+**Webhook:** tạo merchant và giữ signing secret; mở terminal khác tại `tests api`, chạy `py examples/webhook_receiver.py`, nhập secret. Trong Dashboard → Webhook & sự kiện, chọn merchant và port 8768, bật gửi tự động. Gateway đã có dispatcher nền. Receiver kiểm tra `X-Lunna-Signature` (HMAC-SHA256 JSON canonical), `X-Lunna-Event-ID` và `X-Lunna-Mode: sandbox`; deduplicate bền vững trước khi ACK 2xx. Không chạy hai dispatcher cùng đích. Chỉ gửi tới receiver loopback.
 
-### Webhook tự động
-
-1. Tạo Merchant thử nghiệm, lưu signing secret (khác khóa merchant/admin). Nếu quên secret cũ, tạo merchant sandbox mới.
-2. Mở PowerShell mới tại `tests api`, chạy `py examples/webhook_receiver.py`, nhập signing secret. Receiver mặc định port 8768.
-3. Trong `/admin` → **Webhook & sự kiện**, chọn merchant, port 8768, bật gửi tự động và lưu. Gateway đã có dispatcher nền; không cần chạy `webhook.py` riêng cho cùng merchant/cổng.
-4. Tạo đơn sandbox mới, thử Giả lập, rồi kiểm tra receiver và cursor trên Dashboard. Tắt receiver, tạo sự kiện thử nghiệm rồi bật lại để kiểm tra retry.
-
-Sự kiện `sandbox.order.created`, `sandbox.order.simulated` là dữ liệu giả lập. Header `X-Lunna-Signature` (HMAC-SHA256 JSON canonical), `X-Lunna-Event-ID`, `X-Lunna-Mode: sandbox`. Giao ít nhất một lần, receiver phải chống xử lý trùng bằng ID sự kiện. Cursor chỉ tăng khi nhận 2xx; không theo redirect. Chỉ receiver loopback, không gọi URL Internet. Xem [hướng dẫn Webhook](tests%20api/docs/WEBHOOK.md).
+Tài liệu: [REST API & SDK](tests%20api/docs/API.md) · [Webhook](tests%20api/docs/WEBHOOK.md) · [SDK Python](tests%20api/sdk/lunna.py) · [Ví dụ website](tests%20api/examples/shop.py). Chưa có SDK PHP/JS chính thức.
 
 <a id="cloudflare"></a>
 ## 5. Triển khai Cloudflare Workers + D1 (Android / Checkout V2)
 
-> Nếu đã có Worker V2.5.2 với schema 251 hoạt động, bỏ qua triển khai. V3.1 không yêu cầu sửa D1. Nếu nâng cấp Worker cũ, sao lưu và kiểm tra migration ở D1 thử nghiệm trước.
-
-| Tên secret | Quyền | Dùng tại |
-| --- | --- | --- |
-| `BANK_API_KEY` | Ghi/bổ sung nhật ký, health | Android; Shortcuts health thử nghiệm |
-| `BANK_READ_KEY` | Đọc nhật ký và xóa toàn bộ D1 | Checkout V2 cục bộ (không phải read-only thuần túy) |
-| `lunna_admin_...` | Quản trị sandbox | Dashboard V3.1 |
-| `lunna_sandbox_...` | API theo scope | Merchant sandbox |
-| Signing secret | Xác minh HMAC | Receiver sandbox |
-
-Hai secret Cloudflare phải khác nhau, dài ít nhất 24 ký tự theo mã Worker; nên tạo ngẫu nhiên 32 byte trở lên bằng trình quản lý mật khẩu. Không dùng mật khẩu ngân hàng. Không truyền khóa qua query URL hay đưa lên GitHub.
-
-### Cách A: Cloudflare Dashboard
+Nếu Worker 2.5.2 schema 251 đang hoạt động, không cần deploy lại chỉ vì nâng cấp Dashboard. Nếu nâng cấp Worker cũ, sao lưu và thử migration trên D1 thử nghiệm trước.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hunglunnanew/BankNotiAndroid)
 
-Đăng nhập Cloudflare, kết nối GitHub và chọn repo của bạn → chọn Worker và D1 thử nghiệm riêng → đặt binding `DB` → deploy command `npm run deploy` ở gốc repo → trong Worker Settings / Variables and Secrets thêm hai secret runtime ở trên → kiểm tra Deployments và Bindings. Nút Deploy có thể tạo repository khác; khi cập nhật phải dùng repo thực sự liên kết với Worker.
+| Khóa | Mục đích |
+| --- | --- |
+| `BANK_API_KEY` | Ghi nhật ký, bổ sung trường thiếu, health |
+| `BANK_READ_KEY` | Đọc nhật ký và có quyền xóa toàn bộ D1; không phải read-only thuần túy |
+| `lunna_admin_...` | Admin V3 local |
+| `lunna_sandbox_...` | Merchant V3 theo scope |
+| Signing secret | Xác minh webhook sandbox |
 
-### Cách B: Wrangler CLI trên Windows
+Hai secret Worker khác nhau, ít nhất 24 ký tự; nên tạo ngẫu nhiên bằng trình quản lý mật khẩu. Không dùng mật khẩu ngân hàng hoặc đặt secret trong URL.
 
-Từ gốc repo (không phải `tests api`):
+**Cloudflare Dashboard:** đăng nhập, chọn repository Android, cấu hình Worker và D1 riêng, binding `DB`, deploy command `npm run deploy`. Thêm hai secret runtime tại Settings / Variables and Secrets. Kiểm tra đúng repository được liên kết trước khi cập nhật.
+
+**Wrangler CLI:** từ gốc repo:
 
 ```powershell
 npm.cmd ci
 npx.cmd wrangler login
-# Chỉ tạo database mới nếu chưa có D1 thử nghiệm
+# Chỉ tạo DB mới nếu chưa có D1 thử nghiệm:
 npx.cmd wrangler d1 create banknoti-test
 ```
 
-Mở `wrangler.jsonc`, đặt `name` Worker riêng và sửa binding D1 tương ứng. Lấy `database_id` thực từ Cloudflare; không dùng giá trị mẫu:
+Sửa `wrangler.jsonc` với tên Worker và database ID thực tế. Ví dụ cấu trúc (không dùng placeholder làm ID thực):
 
 ```jsonc
 {
@@ -228,7 +202,7 @@ Mở `wrangler.jsonc`, đặt `name` Worker riêng và sửa binding D1 tương 
 }
 ```
 
-Sau khi kiểm tra đúng Worker và D1 thử nghiệm:
+Sau khi xác minh đúng Worker và D1 thử nghiệm:
 
 ```powershell
 npm.cmd test
@@ -237,114 +211,140 @@ npx.cmd wrangler secret put BANK_API_KEY
 npx.cmd wrangler secret put BANK_READ_KEY
 ```
 
-Nhập giá trị mỗi secret khi được hỏi. Deploy chạy migration 0001–0004 rồi deploy Worker; không tự tạo thêm D1. Migration `0004_full_description.sql` nâng giới hạn memo lên 512 Unicode code points và giữ dữ liệu hiện có. Không chạy lại ALTER thủ công ngoài hệ thống migration.
+Deploy áp dụng migration 0001–0004; không tự tạo D1. Migration 0004 nâng giới hạn memo lên 512 Unicode code points. Không chạy lại ALTER thủ công. Lấy URL Worker tại Overview / Domains & Routes. Health kỳ vọng `{"status":"ok","schema":251}`. Root `/` có thể trả 404.
 
-Lấy URL tại Workers & Pages → Worker → Overview / Domains & Routes. Kiểm tra health bằng nút trong APK hoặc Shortcuts ở mục 7. Kết quả dự kiến `{"status":"ok","schema":251}`. GET không có khóa hợp lệ trả 401 khi cấu hình secret đúng. Root `/` có thể trả 404.
+### REST API nhật ký V2
 
-### API nhật ký V2
+Mọi endpoint dùng header `X-API-Key`. Không gửi `rawText`, khóa qua query URL hoặc dữ liệu xác thực tài chính.
 
-Mọi endpoint dùng `X-API-Key` trong header. Không gửi `rawText` hoặc khóa trong URL.
-
-| Method / endpoint | Quyền |
+| Method / Endpoint | Khóa |
 | --- | --- |
-| GET `/api/health` | BANK_API_KEY; kiểm tra schema, không ghi |
-| GET `/api/transactions?type=IN&limit=200` | BANK_READ_KEY; lọc IN/OUT, tối đa 200 |
-| POST `/api/transactions` | BANK_API_KEY; ghi/bổ sung trường thiếu |
-| POST `/api/transactions/enrich` | BANK_API_KEY; chỉ bổ sung trường trống của dòng khớp |
-| DELETE `/api/transactions?confirm=delete-all` | BANK_READ_KEY; xóa toàn bộ, không hoàn tác trong app |
+| GET `/api/health` | BANK_API_KEY |
+| GET `/api/transactions?type=IN&limit=200` | BANK_READ_KEY |
+| POST `/api/transactions` | BANK_API_KEY |
+| POST `/api/transactions/enrich` | BANK_API_KEY (chỉ bổ sung trường trống) |
+| DELETE `/api/transactions?confirm=delete-all` | BANK_READ_KEY (xóa toàn bộ, không hoàn tác) |
 
-Payload chuẩn: `transactionNumber` (64 hex thường), `amount` (số nguyên dương ≤10¹²), `currency` (`VND`), `type` (`IN`/`OUT`), `transactionDate` (ISO UTC có Z). `description` (1–512 điểm mã Unicode, qua lọc riêng tư), `provider` (ID danh mục) là tùy chọn; bỏ trường nếu thiếu. Body tối đa 8 KiB. Bản ghi cũ có thể trả `null` ở GET. Xem [đặc tả API V2](docs/API.md). Không dùng API ghi để giả mạo giao dịch live.
+Payload gồm `transactionNumber` (64 ký tự hex thường), `amount` nguyên dương ≤10¹², `currency` (`VND`), `type` (`IN`/`OUT`), `transactionDate` (ISO UTC có Z). `description` (1–512 điểm mã Unicode sau lọc), `provider` (ID danh mục) là tùy chọn; bỏ trường nếu thiếu. Body tối đa 8 KiB. Xem [đặc tả API V2](docs/API.md). Không ghi giao dịch giả vào sổ thật.
 
 <a id="android"></a>
-## 6. Cài đặt Android APK
+## 6. 📱 Cài đặt Android APK
 
-**Đã có APK 2.5.3:** không cần cập nhật vì Dashboard V3.1 chạy riêng. Nếu cài mới: vào [GitHub Actions → Build APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml) → Run workflow (branch `main`, cần quyền repo) → chờ job thành công → Artifacts `BankNotiAndroid-debug` → giải nén `app-debug.apk`. Artifact giữ 30 ngày. Kiểm tra commit, version và chữ ký trước khi cài; không gỡ ứng dụng cũ chỉ vì lỗi chữ ký.
+**Tải APK:** mở [GitHub Actions → Build APK](https://github.com/hunglunnanew/BankNotiAndroid/actions/workflows/android-build.yml), chọn workflow chạy thành công trên `main`, tải artifact `BankNotiAndroid-debug` và giải nén `app-debug.apk`. Nếu cần, người có quyền repo có thể Run workflow. Artifact giữ 30 ngày. Kiểm tra commit, version và chữ ký trước khi cài; không gỡ bản đang dùng chỉ vì lỗi chữ ký.
 
-Build cục bộ từ gốc repo nếu có JDK 17, SDK 35, Build Tools 35.0.0 và Gradle 8.9:
+**Build local:** cần JDK 17, SDK 35, Build Tools 35.0.0 và Gradle 8.9:
 
 ```powershell
 gradle wrapper --gradle-version 8.9
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Có thể dùng `Build-Android.ps1`.
+APK ở `app/build/outputs/apk/debug/app-debug.apk`. Có thể dùng [Build-Android.ps1](Build-Android.ps1).
 
-**Cấu hình:** mở app → chọn đúng ngân hàng/ví của bạn → Lưu lựa chọn. Dùng **Parser Test Lab** với mẫu giả lập trước (không tạo giao dịch, không cần cấp Notification Access). Nếu dùng nhật ký cục bộ, giữ đồng bộ tắt. Nếu đồng ý nhận thông báo, cấp quyền Android và bật nhận trong Cài đặt quyền riêng tư. Nhập URL gốc `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev` (không có path hoặc query) cùng `BANK_API_KEY` của Worker riêng → **Lưu cấu hình / thiết lập** → đọc và xác nhận đồng bộ nếu muốn → **Kiểm tra kết nối API (không ghi)**.
+**Cấu hình trên điện thoại:**
 
-Parser hỗ trợ nhiều mẫu VCB `Ref`, Agribank, Techcombank, TPBank và ví điện tử; không phải OCR ảnh, không đảm bảo mọi định dạng. Lịch sử lọc theo nội dung, chiều tiền, ngày, số tiền (1.000 bản ghi gần nhất). Payload lưu bằng Room và Android Keystore AES-GCM, gửi nền qua WorkManager. Thông báo ẩn, thiếu dữ liệu, mâu thuẫn hoặc chứa thông tin xác thực có thể bị bỏ qua. Bộ lọc không phát hiện được mọi thông tin riêng tư.
+1. Mở app, chọn ngân hàng/ví của chính bạn rồi lưu.
+2. Thử Parser Test Lab bằng dữ liệu giả lập trước; không cần cấp Notification Access cho bước này.
+3. Nếu đồng ý nhận thông báo, bật quyền Android và cấu hình quyền riêng tư trong app.
+4. Nếu muốn đồng bộ, nhập URL gốc `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev` (không path/query) và `BANK_API_KEY` của Worker riêng. Lưu cấu hình, đọc và xác nhận đồng bộ.
+5. Chọn Kiểm tra kết nối API (không ghi). Nếu chỉ cần lịch sử local, giữ đồng bộ tắt.
 
-**Memo thiếu trên D1:** kiểm tra phiên bản Worker, quyền đồng bộ, trạng thái hàng đợi và thử Parser Test Lab. Khi nâng cấp từ bản cũ, Room migration 1→2 đưa các bản ghi đã gửi vào hàng đợi bổ sung. Worker chỉ điền trường trống nếu dữ liệu và định danh khớp; không tạo lại dòng D1 đã xóa, không khôi phục phần trước đây không lưu, vẫn tôn trọng lựa chọn từ chối chia sẻ cũ. Xem [Samsung Bixby Routines](SAMSUNG_ROUTINES.md); Routines không thay thế Notification Access.
+Hỗ trợ nhiều mẫu thông báo ngân hàng và ví (không đảm bảo mọi định dạng); lịch sử lọc theo nội dung, chiều tiền, ngày, số tiền, tối đa 1.000 bản ghi gần nhất. Dữ liệu lưu qua Room và Android Keystore AES-GCM; WorkManager xử lý gửi nền. Bộ lọc riêng tư không phát hiện được mọi dữ liệu nhạy cảm. Không thu thập OTP, mật khẩu hoặc thông báo thô. Xem [Samsung Routines](SAMSUNG_ROUTINES.md), [V2.5](V2.5-UPDATE.md).
 
 <a id="ios"></a>
-## 7. iPhone / Phím tắt (Shortcuts)
+## 7. 🍎 iPhone / iOS: sử dụng ios-bank-noti-api
 
-Repo tham khảo [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api), nhưng shortcut gốc dùng `rawText` và ID MD5 khác hợp đồng V2. Chỉ đổi URL/key của shortcut gốc không đủ. Hiện chưa có file shortcut tương thích hoặc tự động đọc thông báo iOS được kiểm thử đầu cuối. Không dùng shortcut không rõ nguồn gốc để thu thập thông báo tài chính.
+**Nếu sử dụng iPhone, hãy chuyển sang repository iOS gốc, không tải APK Android.**
 
-Tạo phím tắt **kiểm tra kết nối, không ghi dữ liệu** trên Worker thử nghiệm:
+<div align="center">
 
-1. Mở **Phím tắt → +**, đặt tên `Lunna API Health`.
-2. Thêm hành động **URL**, nhập `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/health` và thay hostname bằng Worker riêng.
-3. Thêm **Yêu cầu nhập liệu (Ask for Input)**, kiểu Văn bản, lời nhắc `BANK_API_KEY thử nghiệm`.
-4. Thêm **Lấy nội dung của URL (Get Contents of URL)**, chọn biến URL từ bước 2; Method = GET; Headers thêm `X-API-Key` với biến nhập liệu bước 3.
-5. Thêm **Hiển thị kết quả (Show Result)** từ Get Contents of URL. Chạy thủ công, nhập khóa thử nghiệm, cho phép kết nối đúng hostname nếu iOS hỏi. Dự kiến `{"status":"ok","schema":251}`.
-6. Khi đổi Worker, sửa hành động URL và dùng khóa mới tương ứng. Không lưu secret trong shortcut chia sẻ.
+[![GitHub iOS](https://img.shields.io/badge/GitHub-ios--bank--noti--api-181717?style=for-the-badge&logo=github)](https://github.com/khoa95hg/ios-bank-noti-api)
 
-Tham khảo [Apple Shortcuts](https://support.apple.com/guide/shortcuts/welcome/ios) và [yêu cầu API](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios). Khả năng trigger phụ thuộc iOS và ứng dụng; V3.1 không bổ sung parser hay automation iOS. Không truy cập Gateway PC bằng localhost iPhone.
+[![Deploy iOS Worker](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/khoa95hg/ios-bank-noti-api)
+
+[![iOS Shortcuts](https://img.shields.io/badge/iOS-Shortcuts-007AFF?style=for-the-badge&logo=apple&logoColor=white)](https://www.icloud.com/shortcuts/2aada5e0d0044376a72bfe3a7f8ca717)
+[![Video guide](https://img.shields.io/badge/Video-Huong_dan-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/Fxo0AQ1sL0Y)
+
+</div>
+
+Dự án [khoa95hg/ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api) do Nguyễn Duy Khoa phát triển. Theo tài liệu tác giả, giải pháp hướng tới thông báo biến động số dư ACB ONE qua iPhone Shortcuts, Cloudflare Worker và D1. Ngân hàng khác cần quy tắc parser riêng. Luồng iOS chưa được kiểm thử đầu cuối trong BankNotiAndroid.
+
+### A. Quy trình kết nối iPhone qua dự án gốc
+
+1. Mở [README iOS](https://github.com/khoa95hg/ios-bank-noti-api#readme) và làm theo hướng dẫn triển khai tại đó.
+2. Tạo Worker và D1 riêng cho iOS trên Cloudflare; kiểm tra binding `DB` và thiết lập secret `BANK_API_KEY` riêng. Không tái sử dụng D1 hoặc khóa của Android.
+3. Lấy URL HTTPS của Worker iOS. Xem [phím tắt tác giả cung cấp](https://www.icloud.com/shortcuts/2aada5e0d0044376a72bfe3a7f8ca717) và [video hướng dẫn](https://youtu.be/Fxo0AQ1sL0Y). Kiểm tra toàn bộ hành động, URL đích và dữ liệu sẽ gửi trước khi cấp quyền hoặc nhập khóa.
+4. Làm theo hướng dẫn Shortcuts của repo gốc với Worker và khóa iOS của bạn. Khả năng trigger phụ thuộc phiên bản iOS, ứng dụng nguồn và quyền thực tế; nếu không có trigger tương ứng thì không coi như đã kết nối tự động.
+5. Kiểm thử bằng dữ liệu giả lập đã loại bỏ thông tin định danh trên môi trường riêng. Bản iOS gốc có thiết kế truyền `rawText`, vì vậy cần đánh giá và điều chỉnh riêng tư trước khi dùng dữ liệu thực. Không gửi OTP, mật khẩu, mã xác thực, số dư hoặc thông báo chứa dữ liệu nhạy cảm.
+
+### B. Android và iOS có dùng chung API được không?
+
+| Đặc điểm | BankNotiAndroid V2.5.2 | ios-bank-noti-api gốc |
+| --- | --- | --- |
+| Nguồn | Android Notification Access | iPhone Shortcuts (theo tài liệu upstream) |
+| Payload | Các trường chuẩn hóa | `rawText`, phân tích ở Worker |
+| Mã giao dịch | 64 ký tự hex thường | MD5, 32 ký tự theo luồng mặc định |
+| Thời gian | ISO UTC có Z | Định dạng do parser iOS trả về |
+| Khóa | BANK_API_KEY ghi / BANK_READ_KEY đọc | BANK_API_KEY theo repo gốc |
+| D1 | Schema và migration Android | Schema iOS riêng |
+| Gateway V3.1 | Chưa đọc trực tiếp D1 | Chưa có adapter |
+
+**Không chỉ thay URL và key của Shortcuts gốc rồi trỏ vào Worker Android.** Hai API không tương thích trực tiếp. Muốn hợp nhất trong tương lai cần adapter chuẩn hóa, chống trùng liên thiết bị, kiểm soát dữ liệu và kiểm thử độc lập. Chưa có sẵn trong repo này.
+
+### C. Kiểm tra Worker Android từ iPhone (tùy chọn, không ghi)
+
+Nếu chỉ muốn thử kết nối Worker Android từ iPhone, tạo Shortcut thủ công: thêm URL `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/health`; thêm Ask for Input để nhập khóa ghi thử nghiệm; thêm Get Contents of URL (GET, header `X-API-Key` lấy từ biến nhập liệu); thêm Show Result. Kết quả dự kiến `{"status":"ok","schema":251}`.
+
+Health không có nghĩa đã đồng bộ giao dịch iPhone. Không lưu khóa thật vào Shortcut chia sẻ hoặc đặt khóa trong URL. Gateway V3.1 chỉ chạy loopback PC, không truy cập được qua localhost của iPhone.
+
+Tài liệu: [Apple Shortcuts](https://support.apple.com/guide/shortcuts/welcome/ios) · [Mã nguồn iOS](https://github.com/khoa95hg/ios-bank-noti-api) · [API Android](docs/API.md).
 
 <a id="checkout"></a>
-## 8. Checkout V2: chạy demo, đổi URL và đọc lịch sử
+## 8. Checkout V2: demo và đối chiếu lịch sử
 
-Tại `tests api/` (sau khi `Set-Location` đúng repo):
+Từ `tests api`:
 
 ```powershell
 py -m pip install -r requirements.txt
 py server.py
 ```
 
-Mở [127.0.0.1:8765](http://127.0.0.1:8765), nhập số tiền demo, tạo QR giả lập rồi thử nút **Giả lập thanh toán thành công**. Không cần Cloudflare, không dùng QR demo để chuyển tiền. Dừng bằng `Ctrl+C`. V2 lưu đơn trong RAM, hết hạn 10 phút, khởi động lại mất đơn. Có thể chạy đồng thời V2 (8765) và V3 (8766); nếu cần đổi cổng V2 dùng `py server.py --port 8775`.
+Mở [127.0.0.1:8765](http://127.0.0.1:8765), dùng số tiền demo, thử chức năng mô phỏng. Không cần Worker và không chuyển tiền thật. V2 lưu đơn trong RAM, hết hạn 10 phút, khởi động lại mất đơn. Có thể đổi port bằng `py server.py --port 8775`.
 
-### Đổi URL Worker và `key.txt`
-
-V2 chưa có tham số `--api-url` hoặc màn hình đổi Worker. Mở `tests api/server.py` và tìm biến `API` đầu file:
+Nếu cần đọc nhật ký Worker Android riêng, sửa biến `API` ở đầu `tests api/server.py`:
 
 ```python
 API = 'https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/transactions?type=IN&limit=200'
 ```
 
-Thay đúng hostname Worker do bạn quản lý, giữ endpoint/query nếu muốn đọc tiền vào. Không dùng URL mặc định của tác giả với khóa của bạn. Lưu và khởi động lại. Tạo file key nếu chưa có, không ghi đè file đã tồn tại:
+Tạo file key nếu chưa có, không ghi đè file hiện có:
 
 ```powershell
 if (!(Test-Path '.\key.txt')) { Copy-Item '.\key.txt.example' '.\key.txt' }
 notepad.exe '.\key.txt'
 ```
 
-Dán một dòng `BANK_READ_KEY` (giá trị thuần hoặc `BANK_READ_KEY=...`), không phải BANK_API_KEY. Không lưu khóa thật trong `key.txt.example`. Sau khi lưu, chạy:
+Điền một dòng `BANK_READ_KEY` (giá trị thuần hoặc dạng `BANK_READ_KEY=...`). Không commit file. Sau đó `py server.py --live`. Kỳ vọng console in `API read OK`. Trong trang 8765, mở đối chiếu lịch sử, tải bản ghi và đối chiếu số tiền/nội dung. `--live` ở V2 chỉ đọc nhật ký, không phải xác minh thanh toán.
 
-```powershell
-py server.py --live
-```
-
-`--live` của **V2** chỉ là chế độ đọc nhật ký Worker, không xác minh thanh toán. Kết nối thành công sẽ in `API read OK`. Mở trang 8765 → **Đối chiếu lịch sử Cloudflare → Tải lịch sử** → chọn bản ghi → nhập số tiền/nội dung dự kiến → đối chiếu. Có thể so toàn bộ nội dung (phân biệt hoa/thường, dấu, khoảng trắng, dấu câu; chuẩn hóa NFC) hoặc tìm mã đơn `DH` + 10 chữ cái. Tối đa 200 giao dịch IN từ API. Không dùng chế độ này để giả lập tiền thật.
-
-| V2 status | Ý nghĩa |
+| Status V2 | Ý nghĩa |
 | --- | --- |
-| `waiting` / `expired` | Chưa thấy ứng viên / đã hết hạn chờ |
-| `review` | Thiếu/sai trường hoặc nhiều ứng viên |
-| `matched` | Khớp số tiền và mã đơn; chưa xác minh thanh toán |
-| `demo_success` | Thành công mô phỏng |
+| `waiting` / `expired` | Chờ / hết hạn |
+| `review` | Thiếu, sai hoặc nhiều ứng viên |
+| `matched` | Khớp nhật ký, chưa xác minh thanh toán |
+| `demo_success` | Mô phỏng thành công |
 
-Nếu chỉ đọc lịch sử, không tạo QR live. QR live V2 có thể gửi thông tin người nhận, mã đơn và số tiền tới dịch vụ VietQR; không dùng thông tin tài khoản mặc định. Các giá trị `RECEIVER` và phần hiển thị mặc định ở `index.html` phải được cấu hình riêng, không công khai thông tin cá nhân. Chưa có hộp thoại đồng ý riêng cho dịch vụ ảnh QR. V3.1 không có QR chuyển tiền thật và không thay thế xác minh chính thức.
+QR live V2 có thể gửi thông tin người nhận, mã đơn và số tiền tới VietQR. Không dùng tài khoản mặc định; nếu chỉ đọc lịch sử, không tạo QR live. V3.1 không có QR chuyển tiền thật.
 
 <a id="testing"></a>
-## 9. Kiểm thử và bảo toàn chức năng cũ
+## 9. Kiểm thử
 
-Từ gốc repo, chạy script hồi quy. Dùng `-SkipAndroid` nếu chưa cài công cụ build; bỏ tham số này nếu đã có SDK/JDK/Gradle.
+Từ gốc repository:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File 'tests api/Regression.ps1' -SkipAndroid
 ```
 
-Chỉ chạy V3.1 (không cần Worker hoặc khóa thật):
+Bỏ `-SkipAndroid` nếu đã có SDK/JDK/Gradle. Chạy riêng V3.1:
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path 'tests api').Path
@@ -352,194 +352,92 @@ try { py -m unittest discover -s 'tests api/tests' -v }
 finally { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
 ```
 
-| Bộ test | Kết quả đã ghi nhận | Giới hạn |
-| --- | --- | --- |
-| V3.1 Gateway + Admin + Webhook | 35/35 trên Linux (báo cáo ZIP) | Cần chạy lại Windows và CI sau khi cập nhật |
-| V3.0.2 trên Windows Python 3.14 | 25/25 | Đã sửa lỗi đóng SQLite trong V3.0.2 |
-| Worker V2.5.2 | 12/12 trong lượt hồi quy Windows V3.0.2 | Chưa chạy lại trong lượt tạo README |
-| Checkout V2 | 4/4 trong lượt hồi quy Windows V3.0.2 | Không ghi dữ liệu live |
-| Android | Chạy riêng trên GitHub Actions hoặc máy có SDK | Không coi là PASS nếu dùng -SkipAndroid |
-
-Kỳ vọng script V3.1 có **51 bài test Python/Node** (35 + 12 + 4), cộng kiểm tra cú pháp JS; Android test/build tính riêng. Không tuyên bố 51/51 khi chưa có kết quả của phiên bản hiện tại. [Báo cáo V3.1](tests%20api/REPORT-V3.1.md) · [GitHub Actions](https://github.com/hunglunnanew/BankNotiAndroid/actions). Workflow `v3-sandbox.yml` bổ sung kiểm thử Windows/Linux và Android; cần commit/push rồi kiểm tra đúng lượt chạy. Browser tự động trong môi trường tạo ZIP bị chặn localhost; hãy kiểm tra giao diện thủ công.
-
-**Checklist:** đăng nhập admin đúng/sai khóa; tạo merchant, kiểm tra scope chỉ đọc; tạo/hủy/mô phỏng đơn; lọc và phân trang; khởi động lại giữ dữ liệu; webhook retry khi receiver tắt/bật; backup; khóa màn hình, dark mode và kích thước nhỏ. Không sử dụng giao dịch thật cho test.
+Các mốc test ghi nhận trong README trước đây: V3.1 35/35 trên Linux, Worker 12/12 và Checkout V2 4/4 trong lượt hồi quy V3.0.2 Windows. Đây là kết quả lịch sử, không phải kết quả kiểm thử lại của bản tài liệu này. Kỳ vọng hồi quy V3.1 gồm 51 test Python/Node cộng kiểm tra cú pháp JS; Android chạy riêng. Xem [REPORT V3.1](tests%20api/REPORT-V3.1.md) và [GitHub Actions](https://github.com/hunglunnanew/BankNotiAndroid/actions). Không cần gọi ngân hàng thật hoặc deploy để chạy test sandbox.
 
 <a id="troubleshooting"></a>
 ## 10. Lỗi thường gặp
 
-| Hiện tượng | Cách xử lý |
+| Hiện tượng | Kiểm tra |
 | --- | --- |
-| `can't open file C:\WINDOWS\system32\server.py` | Chạy `Set-Location` trước; hoặc dùng đường dẫn tuyệt đối tới file Python |
-| `Lunna V3 SANDBOX ...` và lệnh sau không chạy | Server đang chạy liên tục; mở terminal khác để tạo khóa/receiver |
-| `/admin` báo 404 | Kiểm tra đã chép đủ ZIP V3.1, khởi động lại đúng Gateway và port 8766 |
-| `unrecognized arguments --v3` | Chạy installer ở `tests api` hoặc dùng `gateway_server.py serve` |
-| 401 / 403 | Kiểm tra loại khóa, scope, Host/Origin, Worker đúng; admin key khác merchant key |
-| 422 | Sai payload, dữ liệu mơ hồ, memo bị chặn, mode live ở V3 hoặc schema không đúng |
-| 500 / 503 ở Worker | Kiểm tra DB binding, secret runtime, migration 0004; không tạo lại D1 tùy tiện |
-| `key.txt` không hợp lệ | Một dòng khóa đọc của Worker đúng; không dùng placeholder |
-| Không thấy lịch sử V3.1 | V3 chỉ có SQLite sandbox; mở Checkout V2 để đọc D1 |
-| `WinError 32` khi test | Dùng V3.0.2 trở lên; dừng tiến trình đang giữ database; không bỏ qua lỗi cleanup |
-| Port đã được sử dụng | Dừng server cũ hoặc chọn cổng khác và mở URL tương ứng |
-| Thiếu Gradle/JDK/SDK | Dùng `-SkipAndroid` có ghi nhận bỏ qua; chạy Build APK trên Actions |
-| Thiếu module Python | `py -m pip install -r 'tests api/requirements.txt'` từ gốc repo |
-| Webhook không tới | Đúng signing secret/merchant/port, bật dispatcher trong Dashboard, xem cursor; không chạy hai dispatcher cùng đích |
+| 401 / 403 | Đúng loại khóa, Worker, scope, Host/Origin |
+| 422 | Payload, schema, trường bị chặn, hoặc dùng live trong V3 |
+| 500 / 503 Worker | Secret runtime, D1 binding, migration |
+| `/admin` trả 404 | Đúng Gateway V3.1 và port 8766 |
+| `unrecognized arguments --v3` | Chạy installer hoặc `gateway_server.py serve` |
+| Không thấy lịch sử D1 trong V3 | V3 dùng SQLite sandbox độc lập; dùng Checkout V2 |
+| Không nhận giao dịch iPhone | Kiểm tra repo iOS, trigger thực tế, Worker riêng, parser; không trỏ vào Worker Android |
+| Port đã được sử dụng | Dừng server cũ hoặc đổi port |
+| `can't open file ...server.py` | Mở terminal tại đúng `tests api` |
+| Webhook không đến | Signing secret, merchant, port, dispatcher và cursor |
+| Thiếu module Python | `py -m pip install -r 'tests api/requirements.txt'` tại gốc repo |
+| Thiếu Android SDK | Ghi nhận bỏ qua Android hoặc chạy Build APK trên Actions |
 
 <a id="maintenance"></a>
-## 11. Bảo mật, Git và cấu trúc repository
+## 11. Bảo mật và cấu trúc repository
 
 ```text
 BankNotiAndroid/
-├── app/                        # Android Kotlin
-├── cloudflare-worker/          # Worker, migrations D1
-├── tests api/
-│   ├── server.py               # Entry V2 + nhánh --v3 sau installer
-│   ├── index.html / app.js / history.js / style.css  # V2
-│   ├── gateway.py / gateway_server.py / admin.py     # V3.1
+├── app/                       # Android Kotlin
+├── cloudflare-worker/          # Worker, D1 migrations
+├── tests api/                  # Checkout V2 và Gateway V3.1
+│   ├── server.py
+│   ├── gateway.py / gateway_server.py / admin.py
 │   ├── webhook.py / install_gateway.py
-│   ├── static/                 # Dashboard + Sandbox V3
-│   ├── examples/ / sdk/ / docs/ / tests/
+│   ├── static/ / examples/ / sdk/ / docs/ / tests/
 │   ├── Regression.ps1
-│   ├── key.txt.example
-│   ├── key.txt                 # Riêng tư, không commit
-│   └── data/                   # SQLite sandbox + backup, không commit
-├── tests/                      # Worker, Checkout, parser
+│   └── key.txt.example
 ├── docs/API.md
+├── tests/
 ├── .github/workflows/
 ├── wrangler.jsonc / package.json
-├── AGENTS.md                   # Hướng dẫn cho AI coding agents
+├── AGENTS.md
 └── README.md
 ```
 
-Backup từ Dashboard chỉ sao lưu SQLite sandbox dưới `tests api/data/`, **không phải D1**; có thể chứa secret. Không chia sẻ backup. Khôi phục thử trên bản sao và cổng khác sau khi tắt webhook trùng đích; xem [V3.1.md](tests%20api/docs/V3.1.md). Giữ `key.txt`, `data/`, SQLite và secret ngoài Git. Nếu secret đã lộ, đổi khóa; `.gitignore` không xóa lịch sử đã commit. Không mở server local ra Internet.
-
-Cập nhật README riêng (chạy ở gốc repo):
-
-```powershell
-git status
-git check-ignore -v -- 'tests api/key.txt' 'tests api/data/sandbox.sqlite3'
-git ls-files -- ':(glob)**/key.txt' ':(glob)**/*.sqlite3' ':(glob)**/*.sqlite3-*'
-git add -- README.md
-git diff --cached --stat
-```
-
-Chỉ commit khi staging đúng nội dung mong muốn, không có khóa thật hoặc database. Để cập nhật V3.1 code, sau khi kiểm thử có thể stage `"tests api" .github/workflows/v3-sandbox.yml` riêng và kiểm tra kỹ diff. Sau đó:
-
-```powershell
-git commit -m 'docs: unify Lunna Banking Hub V3.1 setup and integration guide'
-git push origin main
-git status
-```
-
-Không build APK hoặc deploy Worker chỉ vì sửa README.
+- Không commit `key.txt`, `.env`, `.dev.vars`, SQLite, `data/`, backup hoặc signing key. File mẫu chỉ chứa placeholder. Nếu lộ khóa, xoay vòng và kiểm tra lịch sử Git; `.gitignore` không xóa dữ liệu đã commit.
+- Không thu thập OTP, mật khẩu, mã xác thực hoặc thông báo thô trong BankNotiAndroid. Dùng quyền tối thiểu, HTTPS và hạ tầng riêng.
+- Backup Dashboard chỉ chứa SQLite sandbox, có thể chứa secret; không chia sẻ. Thử khôi phục trên bản sao và cổng khác, tránh webhook trùng đích.
+- Không mở hoặc tunnel Gateway V3 ra Internet. Không coi notification-derived record hoặc sandbox event là xác minh thanh toán.
 
 <a id="ai-integration"></a>
-## 12. Dành cho AI Coding Agents: tự setup và tích hợp vào website
+## 12. Dành cho AI Coding Agents: tích hợp website
 
-> [!TIP]
-> Nếu bạn sử dụng ChatGPT, Codex, Claude Code, Gemini CLI, Cursor, GitHub Copilot hoặc trợ lý lập trình khác, hãy cung cấp URL repository, mã nguồn website của bạn và prompt bên dưới. AI có quyền truy cập workspace có thể thực hiện các bước local; AI chỉ có quyền chat sẽ cung cấp hướng dẫn hoặc bản vá. `AGENTS.md` là hướng dẫn bổ sung cho các agent hỗ trợ định dạng này, không phải công cụ tự triển khai.
+Đọc [AGENTS.md](AGENTS.md) và [REST API & SDK](tests%20api/docs/API.md), [Admin API](tests%20api/docs/V3.1.md), [Webhook](tests%20api/docs/WEBHOOK.md), mã nguồn và test trước khi chỉnh sửa. Giữ thiết kế và stack hiện có của website; tích hợp bằng adapter nhỏ ở backend.
 
-### 12.1. Chọn đúng chế độ tích hợp
+### Setup local
 
-| Nhu cầu của website | Module sử dụng | Giới hạn hiện tại |
-| --- | --- | --- |
-| Thử luồng tạo đơn, xem trạng thái, hủy đơn | Gateway V3.1 REST API | Sandbox local, không có tiền thật |
-| Thử sự kiện trạng thái đơn và retry | V3.1 webhook + receiver local | Cùng máy, đường dẫn `/webhook/sandbox` |
-| Xem hoặc đối chiếu nhật ký cá nhân được phép | Worker V2.5.2 / Checkout V2 | Chỉ là dữ liệu thông báo, không xác minh thanh toán |
-| Thanh toán thật và tự động giao hàng | Nhà cung cấp thanh toán chính thức | Chưa có adapter live trong repo; cần thiết kế riêng và xác minh điều kiện sử dụng |
-
-Không kết nối website công khai trực tiếp tới Gateway hiện tại: Gateway giới hạn loopback, Host/Origin và không hỗ trợ webhook remote. Một website đã deploy có thể có bản chạy local để tích hợp sandbox; `127.0.0.1` trên hosting không trỏ tới PC người dùng. Không dùng tunnel, reverse proxy công khai hoặc sửa các giới hạn bảo mật để biến sandbox thành production.
-
-### 12.2. Master Prompt: sao chép và đưa cho AI
-
-```text
-Bạn là kỹ sư tích hợp phần mềm phụ trách website của tôi.
-Repo tham chiếu: https://github.com/hunglunnanew/BankNotiAndroid
-Mục tiêu: tích hợp Lunna Banking Hub V3.1 vào website hiện tại ở chế độ sandbox local, giữ nguyên các chức năng và thiết kế đang có.
-
-1. Khảo sát trước khi sửa: đọc README.md, AGENTS.md (nếu có), tests api/docs/API.md, V3.1.md, WEBHOOK.md, gateway_server.py, gateway.py, admin.py, SDK và tests. Kiểm tra phiên bản thực tế của repo. Đọc cấu trúc website đích, framework, backend, database, giỏ hàng, luồng checkout, auth, test và quy ước code. Không tự giả định framework hay endpoint chưa tồn tại.
-2. Lập kế hoạch ngắn, chọn phương án tương thích nhất với stack hiện có. Tạo nhánh hoặc bản vá riêng nếu có quyền; không ghi đè thay đổi của người dùng. Nếu chưa có workspace, yêu cầu đúng nguồn còn thiếu hoặc cung cấp hướng dẫn có thể chạy được.
-3. Cài đặt Gateway local theo README. Tạo merchant thử nghiệm riêng; hướng dẫn người dùng cấp khóa tối thiểu. Không đọc, yêu cầu dán vào chat, in hoặc commit key.txt, secret thật hay database riêng tư. Không tạo lại admin key nếu người dùng đã có. Dùng cấu hình môi trường và .env.example chỉ chứa placeholder. Kiểm tra GET /api/v3/health.
-4. Tích hợp phía backend website: tạo đơn bằng POST /api/v3/orders; đọc trạng thái bằng GET /api/v3/orders/{id}; hủy nếu cần. Tính tổng tiền từ dữ liệu giỏ hàng đáng tin cậy ở backend, không tin số tiền từ browser. Dùng orderId ổn định cho retry, lưu id nội bộ và mapping đơn hàng theo người sở hữu. Không gửi khóa ra frontend. Nếu website chỉ có frontend tĩnh, thêm backend local tối thiểu hoặc giải thích giới hạn thay vì nhúng key.
-5. Tích hợp UI phù hợp giao diện sẵn có: nút checkout sandbox, trạng thái đang chờ/hết hạn/hủy/mô phỏng thành công, thông báo lỗi và thử lại. Dùng checkoutPath từ API như đường dẫn sandbox local; kiểm tra đường dẫn trước khi tạo liên kết. Luôn hiển thị rõ SANDBOX / KHÔNG PHẢI THANH TOÁN THẬT. Không tạo QR chuyển tiền thật.
-6. Nếu cần webhook, dùng receiver local /webhook/sandbox, xác minh HMAC theo tài liệu, kiểm tra mode, id sự kiện, merchant mapping, đơn và số tiền. Chống xử lý lặp bằng lưu bền vững id sự kiện trước ACK thành công. Chỉ cập nhật trạng thái thử nghiệm. Không giao hàng, cấp dịch vụ hay ghi nhận doanh thu thật từ SIMULATED_SUCCESS, matched hoặc verified=false. Không chạy hai dispatcher cho cùng merchant/cổng.
-7. Bảo mật: giữ Gateway loopback, giữ kiểm tra Host/Origin, scope, xác thực, giới hạn dữ liệu; không mở port công khai hay tự deploy. Không dùng BANK_API_KEY/BANK_READ_KEY cho V3; không dùng admin key cho API website. Không đưa dữ liệu giả vào Worker/D1 thật. Nếu yêu cầu thanh toán production, dừng ở thiết kế riêng cho nhà cung cấp chính thức và nêu phần cần phê duyệt; không giả vờ đã tích hợp live.
-8. Kiểm thử: chạy hồi quy repo và website; dùng dữ liệu giả lập riêng. Kiểm tra tạo/đọc/hủy/hết hạn, retry cùng orderId, sai key/scope, truy cập đơn của người khác, webhook sai chữ ký/lặp, mất kết nối, restart và không có secret trong bundle/log/git. Kiểm tra giao diện thực tế nếu có môi trường trình duyệt.
-9. Bàn giao: cung cấp danh sách file thay đổi, lệnh setup/run/test đúng OS, biến môi trường mẫu, cách cấu hình merchant/receiver, hướng dẫn rollback và kết quả test thực tế. Ghi rõ phần chưa làm hoặc bị chặn. Không tự commit/push/deploy, xoay khóa, xóa dữ liệu hoặc phát sinh chi phí nếu chưa có chỉ dẫn rõ ràng.
-
-Ưu tiên tái sử dụng framework và cấu trúc hiện có; không viết lại toàn bộ website nếu không cần. Chỉ triển khai chức năng được mã nguồn hỗ trợ, không bịa API, SDK hoặc kết quả kiểm thử.
-```
-
-### 12.3. Bản đồ mã nguồn để AI đọc
-
-| Tệp | Vai trò |
-| --- | --- |
-| [`AGENTS.md`](AGENTS.md) | Quy tắc cho coding agent, ranh giới tích hợp và tiêu chí hoàn thành |
-| [`tests api/docs/API.md`](tests%20api/docs/API.md) | Hợp đồng REST, scope, payload, trạng thái và lỗi |
-| [`tests api/docs/V3.1.md`](tests%20api/docs/V3.1.md) | Setup, Dashboard, Admin API, backup |
-| [`tests api/docs/WEBHOOK.md`](tests%20api/docs/WEBHOOK.md) | HMAC, retry, cursor, receiver local |
-| [`tests api/gateway.py`](tests%20api/gateway.py) | Logic đơn, lưu SQLite, sự kiện |
-| [`tests api/gateway_server.py`](tests%20api/gateway_server.py) | HTTP routing, CLI, xác thực và giới hạn local |
-| [`tests api/admin.py`](tests%20api/admin.py) | Quản trị merchant, key, webhook, backup |
-| [`tests api/sdk/lunna.py`](tests%20api/sdk/lunna.py) | Python client backend local |
-| [`tests api/examples/shop.py`](tests%20api/examples/shop.py) | Ví dụ tạo/đọc đơn |
-| [`tests api/examples/webhook_receiver.py`](tests%20api/examples/webhook_receiver.py) | Receiver minh họa xác minh sự kiện |
-| [`tests api/tests/`](tests%20api/tests/) | Hành vi được kiểm thử của V3 |
-| [`docs/API.md`](docs/API.md) | Worker V2, hợp đồng riêng cho nhật ký |
-
-### 12.4. Kiến trúc tích hợp website thử nghiệm
-
-```mermaid
-flowchart LR
-    UI[Frontend website local] -->|API của website| BE[Backend website local]
-    BE -->|X-Lunna-Key| GW[Gateway 127.0.0.1:8766]
-    BE --> ORD[(DB đơn hàng thử nghiệm)]
-    GW --> SQL[(SQLite sandbox)]
-    GW -->|HMAC sandbox| WH[Receiver local /webhook/sandbox]
-    WH --> ORD
-```
-
-Đây là kiến trúc đề xuất cho website đích, không phải module đã cài sẵn trong repo. Frontend gọi backend của chính website; backend xác thực người dùng, quản lý quyền sở hữu đơn và lấy giá từ giỏ hàng tin cậy. Backend gọi Gateway trên cùng máy. Website chỉ lưu trạng thái thử nghiệm, tách riêng khỏi luồng giao hàng thật.
-
-**Cấu hình đề xuất cho backend website** (tên biến do website đích định nghĩa; Gateway V3.1 không tự đọc các biến này):
-
-```dotenv
-LUNNA_BASE_URL=http://127.0.0.1:8766
-LUNNA_SANDBOX_KEY=REPLACE_LOCALLY_WITH_MERCHANT_KEY
-LUNNA_MODE=sandbox
-# Chỉ cần nếu backend có receiver:
-LUNNA_WEBHOOK_SECRET=REPLACE_LOCALLY_WITH_SIGNING_SECRET
-```
-
-Lưu placeholder trong `.env.example`. Khóa thực chỉ nhập cục bộ vào secret store hoặc môi trường backend; không thêm tiền tố biến public như `NEXT_PUBLIC_`, `VITE_`, không ghi log. Khóa tích hợp bình thường chỉ cần `orders:read,orders:write`; chỉ thêm `events:read` nếu đọc event và cấp `sandbox:simulate` cho bộ test riêng, không cho khách hàng.
-
-### 12.5. Setup local dành cho người tích hợp
-
-Nếu chưa clone repository, chạy ở thư mục làm việc mong muốn:
+Từ `tests api` (chỉ tạo merchant nếu chưa có):
 
 ```powershell
-git clone https://github.com/hunglunnanew/BankNotiAndroid.git
-Set-Location -LiteralPath 'BankNotiAndroid' -ErrorAction Stop
-Set-Location -LiteralPath 'tests api' -ErrorAction Stop
 py install_gateway.py
-# Chỉ chạy nếu chưa có merchant thử nghiệm tên website-test
 py server.py --v3 merchant website-test
 py server.py --v3 key website-test --scopes 'orders:read,orders:write'
 py server.py --v3 serve
 ```
 
-Giữ server chạy, dùng terminal khác để kiểm tra health. Nếu đã clone thì dùng checkout hiện tại, không clone đè. Nếu muốn Dashboard, tạo admin key một lần trước `serve`, hoặc dùng terminal khác; chạy lại lệnh admin-key sẽ vô hiệu khóa cũ. Lưu các khóa được tạo tại máy người dùng, không đưa vào prompt. Để kiểm thử mô phỏng, cấp một khóa test riêng có scope phù hợp và sử dụng giao diện sandbox. Webhook tùy chọn dùng Dashboard bật dispatcher và receiver như mục 4.
+Cấu hình đề xuất cho backend website (tên biến do website định nghĩa):
 
-### 12.6. Tiêu chí nghiệm thu cho AI và người dùng
+```dotenv
+LUNNA_BASE_URL=http://127.0.0.1:8766
+LUNNA_SANDBOX_KEY=REPLACE_LOCALLY_WITH_MERCHANT_KEY
+LUNNA_MODE=sandbox
+LUNNA_WEBHOOK_SECRET=REPLACE_LOCALLY_WITH_SIGNING_SECRET
+```
 
-- [ ] Website cũ vẫn chạy; bản tích hợp dùng stack hiện có và tài liệu setup rõ ràng.
-- [ ] Gateway health hoạt động local; merchant key chỉ nằm ở backend; secret không nằm trong frontend, Git hoặc log.
-- [ ] Tạo/đọc/hủy đơn theo API thực tế; retry không nhân đôi đơn; lỗi, hết hạn và mất kết nối được xử lý.
-- [ ] Không đọc chéo đơn của người khác; số tiền do backend tính; không gắn scope mô phỏng vào frontend.
-- [ ] Nếu dùng webhook: chữ ký sai bị từ chối, sự kiện lặp không tạo tác dụng phụ, ACK sau xử lý bền vững.
-- [ ] Tất cả trạng thái đều ghi rõ sandbox; không kích hoạt giao hàng, thu tiền hoặc xác nhận đã nhận tiền thật.
-- [ ] Hồi quy repository và website được chạy; kết quả PASS/FAIL/SKIP có bằng chứng, không báo PASS cho phần chưa chạy.
-- [ ] Có danh sách file đổi, hướng dẫn cấu hình, rollback và các giới hạn còn lại.
+Khóa chỉ lưu trong môi trường backend hoặc secret store; không dán vào prompt, frontend, Git hoặc log. Signing secret chỉ cần khi có receiver. Dùng scope test riêng cho mô phỏng.
 
+### Prompt mẫu dành cho AI
+
+> Hãy tích hợp website hiện tại với Lunna Banking Hub V3.1 ở chế độ sandbox local. Đọc AGENTS.md, tài liệu API, webhook, implementation và tests trước. Giữ nguyên framework, giao diện và chức năng hiện có. Tạo adapter backend dùng X-Lunna-Key, tính số tiền từ dữ liệu giỏ hàng tin cậy, duy trì mapping orderId/id, kiểm tra quyền sở hữu đơn, retry idempotent, xử lý lỗi và hết hạn. Hiển thị rõ trạng thái mô phỏng; không kích hoạt giao hàng, xác nhận thanh toán thật hoặc doanh thu. Nếu có webhook, xác minh chữ ký HMAC, mode, ID và chống trùng bền vững trước ACK. Chạy test repository và website, ghi PASS/FAIL/SKIP thực tế, danh sách file đổi, cấu hình, rollback và giới hạn. Không deploy, xoay khóa hoặc làm lộ dữ liệu thật.
+
+### Checklist nghiệm thu
+
+- [ ] Website cũ vẫn chạy, Gateway health hoạt động local.
+- [ ] Secret chỉ ở backend, scope phù hợp; không đọc chéo đơn.
+- [ ] Tạo, đọc, hủy, retry và xử lý lỗi/hết hạn đúng hợp đồng.
+- [ ] Webhook (nếu dùng) xác minh chữ ký, chống trùng và ACK đúng.
+- [ ] Trạng thái sandbox không kích hoạt giao dịch hoặc giao hàng thật.
+- [ ] Test được ghi kết quả thật; có tài liệu setup, rollback, giới hạn.
 
 ---
 
@@ -549,6 +447,6 @@ Giữ server chạy, dùng terminal khác để kiểm tra health. Nếu đã cl
 
 [Android API](https://developer.android.com/reference/android/service/notification/NotificationListenerService) · [Cloudflare Workers](https://developers.cloudflare.com/workers/) · [D1](https://developers.cloudflare.com/d1/) · [GitHub Actions](https://github.com/hunglunnanew/BankNotiAndroid/actions)
 
-Tham khảo [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api) của Nguyễn Duy Khoa (MIT). Giữ nguyên [NOTICE.txt](NOTICE.txt) và [LICENSE-original-MIT.txt](LICENSE-original-MIT.txt) khi phân phối phần mã chuyển thể.
+Dự án iOS tham khảo: [ios-bank-noti-api](https://github.com/khoa95hg/ios-bank-noti-api) của Nguyễn Duy Khoa (MIT). Giữ nguyên [NOTICE.txt](NOTICE.txt) và [LICENSE-original-MIT.txt](LICENSE-original-MIT.txt) khi phân phối phần mã chuyển thể.
 
 </div>
