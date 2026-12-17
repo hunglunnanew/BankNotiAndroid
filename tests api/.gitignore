@@ -1,4 +1,10 @@
-# Secrets: never commit the live Cloudflare read key
+# Local secrets and data
 key.txt
 __pycache__/
 *.py[cod]
+data/
+*.sqlite3
+*.sqlite3-*
+.env
+.env.*
+.venv/

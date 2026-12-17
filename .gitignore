@@ -53,3 +53,35 @@ __pycache__/
 *.pyc
 .venv/
 node_modules/
+
+# Secrets
+key.txt
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Local databases and private data
+**/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+
+# Cache and build
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+local.properties

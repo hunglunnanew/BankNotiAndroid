@@ -1,0 +1,67 @@
+name: V3 sandbox and regression
+on:
+  push:
+    paths: ['tests/**', 'tests api/**', 'cloudflare-worker/**', 'app/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', 'package*.json', '.github/workflows/v3-sandbox.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: V3 sandbox tests
+        run: PYTHONPATH='tests api' python -m unittest discover -s 'tests api/tests' -v
+      - run: node --check 'tests api/static/app.js'
+      - run: node --check 'tests api/static/admin.js'
+      - name: Existing Worker tests (in-memory)
+        run: npm test
+      - name: Existing checkout tests (synthetic)
+        run: |
+          python -m pip install -r 'tests api/requirements.txt'
+          python -m unittest discover -s tests -p 'test_checkout_history.py' -v
+  windows-sandbox:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: V3 tests on Windows (SQLite cleanup regression)
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = (Resolve-Path 'tests api').Path
+          python -W default::ResourceWarning -m unittest discover -s 'tests api/tests' -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  android-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BankNotiAndroid-regression-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

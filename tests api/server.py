@@ -252,6 +252,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(404,{'error':'Không tìm thấy'})
 
 if __name__=='__main__':
+    # LUNNA_GATEWAY_DISPATCH_V1
+    import sys as _lunna_sys
+    if _lunna_sys.argv[1:2] == ['--v3']:
+        del _lunna_sys.argv[1]
+        from gateway_server import main as _lunna_main
+        _lunna_main()
+        raise SystemExit(0)
     parser=argparse.ArgumentParser();parser.add_argument('--live',action='store_true');parser.add_argument('--port',type=int,default=8765);args=parser.parse_args();PORT=args.port
     if args.live:
         MODE='live';KEY=load_api_key_file()

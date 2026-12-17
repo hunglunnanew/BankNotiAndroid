@@ -1,0 +1,10 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(n);
+const labels={PENDING:'Chờ giả lập',SIMULATED_SUCCESS:'Thành công (GIẢ LẬP)',EXPIRED:'Hết hạn',CANCELLED:'Đã hủy'};
+async function request(path,body,key){const options={headers:{}};if(key)options.headers['X-Lunna-Key']=key;if(body!==undefined){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}const r=await fetch(path,options);const j=await r.json();if(!r.ok)throw Error(j.error||'Lỗi API');return j;}
+const say=s=>$('notice').textContent=s;
+const key=()=>$('key').value.trim();
+async function refresh(){const {data}=await request('/api/v3/orders?limit=200',undefined,key());const rows=$('orders');rows.replaceChildren();for(const o of data){const tr=document.createElement('tr');for(const t of [o.external_id,money(o.amount),labels[o.status]||o.status]){const td=document.createElement('td');td.textContent=t;tr.append(td)}const td=document.createElement('td');const a=document.createElement('a');a.textContent='Xem';a.href=o.checkoutPath;td.append(a);if(o.status==='PENDING')for(const [name,label] of [['simulate','Giả lập'],['cancel','Hủy']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(async()=>{await request('/api/v3/orders/'+o.id+'/'+name,{},key());await refresh()});td.append(b)}tr.append(td);rows.append(tr)}say('Đã tải '+data.length+' đơn sandbox.');}
+async function run(fn){try{await fn()}catch(e){say(e.message)}}
+if(location.pathname.startsWith('/checkout/')){$('merchant').hidden=true;$('public').hidden=false;const poll=async()=>{try{const o=await request('/api/v3/public/'+location.pathname.split('/').pop());$('publicInfo').textContent=o.external_id+' · '+money(o.amount)+' · '+labels[o.status]}catch(e){$('publicInfo').textContent=e.message}};poll();setInterval(poll,3000)}else{$('refresh').onclick=()=>run(refresh);$('create').onclick=()=>run(async()=>{await request('/api/v3/orders',{orderId:$('external').value,amount:Number($('amount').value),mode:'sandbox'},key());await refresh()})}
