@@ -29,11 +29,13 @@
     <button id="simulate" class="secondary" type="button" hidden>Giả lập thanh toán thành công</button>
   </section>
   <section class="panel payment-result" id="paymentResult" aria-labelledby="resultTitle" hidden>
-    <div class="result-icon" aria-hidden="true">✓</div>
+    <div class="result-icon" id="resultIcon" aria-hidden="true">✓</div>
     <h2 id="resultTitle" tabindex="-1"></h2>
     <p id="resultAmount" class="result-amount"></p>
     <p id="resultMessage" class="hint" role="status"></p>
     <div class="meta"><span>Mã đơn</span><strong id="resultCode"></strong></div>
+    <div class="meta" id="demoReference" hidden><span>Mã giao dịch giả lập</span><strong id="demoTransactionId"></strong></div>
+    <button id="replayEffect" class="secondary" type="button" hidden>Xem lại hiệu ứng</button>
     <button id="newOrder" type="button">Tạo mã QR mới</button>
   </section>
   <details id="setup" class="panel setup" open>

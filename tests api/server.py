@@ -135,7 +135,10 @@ def match(order, rows):
     return status, 1, check
 
 def public(o):
-    return {'id':o['id'], 'code':o['code'], 'amount':o['amount'], 'mode':MODE, 'expires':o['expires'].isoformat(), 'status':o['status'], 'candidates':o.get('candidates',0), 'comparison':o.get('comparison')}
+    result = {'id':o['id'], 'code':o['code'], 'amount':o['amount'], 'mode':MODE, 'expires':o['expires'].isoformat(), 'status':o['status'], 'candidates':o.get('candidates',0), 'comparison':o.get('comparison')}
+    if 'demoTransaction' in o:
+        result['demoTransactionId'] = o['demoTransaction']['transactionNumber']
+    return result
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass  # Never log credentials, request body or transaction data.
@@ -247,8 +250,20 @@ class Handler(BaseHTTPRequestHandler):
                 ORDERS[oid]=o; return self.send(201,public(o))
             if self.path=='/api/demo-paid' and MODE=='demo':
                 o=ORDERS.get(data.get('id',''))
-                if not o or now()>o['expires']: return self.send(404,{'error':'Đơn không tồn tại hoặc đã hết hạn.'})
-                o['status']='demo_success'; return self.send(200,public(o))
+                if not o: return self.send(404,{'error':'Không tìm thấy đơn giả lập.'})
+                if o['status'] == 'demo_success':
+                    return self.send(200, public(o))
+                observed = now()
+                if observed > o['expires']: return self.send(404,{'error':'Đơn đã hết hạn.'})
+                row = {
+                    'transactionNumber': 'DEMO-' + secrets.token_hex(6).upper(),
+                    'transactionDate': observed.isoformat(), 'type': 'IN',
+                    'amount': o['amount'], 'description': o['code']
+                }
+                status, o['candidates'], o['comparison'] = match(o, [row])
+                o['demoTransaction'] = row
+                o['status'] = 'demo_success' if status == 'matched' else status
+                return self.send(200, public(o))
         return self.send(404,{'error':'Không tìm thấy'})
 
 if __name__=='__main__':

@@ -7,6 +7,17 @@ function comparisonText(check, label) {
   return amount + ' · ' + label + (check.memoMatches ? ' khớp' : ' sai');
 }
 
+function playDemoEffect() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const icon = $('resultIcon');
+  for (const animation of icon.getAnimations()) animation.cancel();
+  icon.animate([
+    { transform: 'scale(0.65)', opacity: 0 },
+    { transform: 'scale(1.1)', opacity: 1, boxShadow: '0 0 0 8px #d8f6e3', offset: 0.6 },
+    { transform: 'scale(1)', opacity: 1, boxShadow: '0 0 0 16px transparent' }
+  ], { duration: 850, easing: 'ease-out' });
+}
+
 function render(o) {
   order = o;
   const matched = o.mode === 'live' && o.status === 'matched' &&
@@ -20,10 +31,16 @@ function render(o) {
     $('resultTitle').textContent = demoSuccess ? 'Thanh toán thành công (GIẢ LẬP)' : 'Đã khớp giao dịch';
     $('resultAmount').textContent = money(o.amount);
     $('resultCode').textContent = o.code;
+    $('demoReference').hidden = !demoSuccess || !o.demoTransactionId;
+    $('demoTransactionId').textContent = o.demoTransactionId || '';
+    $('replayEffect').hidden = !demoSuccess;
     $('resultMessage').textContent = demoSuccess
-      ? 'Đây là giao dịch thử nghiệm, không có tiền thật được chuyển.'
+      ? (o.comparison ? comparisonText(o.comparison, 'Mã đơn') : 'Giao dịch thử nghiệm')
       : 'Số tiền và mã đơn khớp nhật ký Cloudflare. Chưa có xác nhận độc lập từ ngân hàng.';
-    if (wasHidden) $('resultTitle').focus();
+    if (wasHidden) {
+      $('resultTitle').focus();
+      if (demoSuccess) playDemoEffect();
+    }
   }
   $('amountDisplay').textContent = money(o.amount);
   $('code').textContent = o.code;
@@ -89,7 +106,22 @@ $('qr').onerror = () => {
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(order.code);$('copy').textContent='Đã chép';setTimeout(()=>$('copy').textContent='Sao chép',1200);}catch{$('error').textContent='Không thể sao chép tự động.';}};
 $('copyAccount').onclick=async()=>{try{await navigator.clipboard.writeText(receiver.accountNumber);$('copyAccount').textContent='Đã chép';setTimeout(()=>$('copyAccount').textContent='Sao chép',1200);}catch{$('error').textContent='Không thể sao chép số tài khoản.';}};
-$('simulate').onclick=async()=>{const g=generation;try{const o=await request('/api/demo-paid',{id:order.id});if(g===generation)render(o);}catch(e){if(g===generation)$('error').textContent=e.message;}};
+$('simulate').onclick = async () => {
+  const current = generation;
+  $('simulate').disabled = true;
+  try {
+    const updated = await request('/api/demo-paid', {id: order.id});
+    if (current === generation) {
+      generation++;
+      render(updated);
+    }
+  } catch (error) {
+    if (current === generation) $('error').textContent = error.message;
+  } finally {
+    $('simulate').disabled = false;
+  }
+};
+$('replayEffect').onclick = playDemoEffect;
 $('newOrder').onclick=()=>{generation++;order=null;$('checkout').hidden=true;$('paymentResult').hidden=true;$('setup').open=true;$('setupTitle').textContent='Thông tin chuyển khoản';$('amount').focus();};
 (async () => {
   try {
